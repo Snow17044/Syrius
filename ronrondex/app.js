@@ -166,12 +166,18 @@
   // ---------- Formulaire ----------
   const editDlg = $("#edit");
   const scoreIn = $("#f-score");
+  const dial = $("#dial");
 
   function paintScore() {
     const s = Number(scoreIn.value);
     const box = scoreIn.closest(".score-field");
     box.style.setProperty("--c", colorOf(s));
-    scoreIn.style.setProperty("--p", s + "%");
+    $("#dial-fill").style.strokeDasharray = `${s} 100`;
+    const a = (s / 100) * 2 * Math.PI - Math.PI / 2;
+    $("#dial-knob").setAttribute("cx", (110 + 92 * Math.cos(a)).toFixed(1));
+    $("#dial-knob").setAttribute("cy", (110 + 92 * Math.sin(a)).toFixed(1));
+    dial.setAttribute("aria-valuenow", s);
+    dial.setAttribute("aria-valuetext", `${s} %, ${tierOf(s)}`);
     $("#f-score-out").textContent = s + " %";
     $("#f-tier").textContent = tierOf(s);
     const mood = $("#f-mood");
@@ -237,7 +243,55 @@
     el.hidden = false;
   }
 
-  scoreIn.addEventListener("input", paintScore);
+  // Cadran rond : on fait tourner le doigt autour du cercle
+  function setScore(v) {
+    const s = Math.max(0, Math.min(100, Math.round(v)));
+    if (String(s) === scoreIn.value) return;
+    scoreIn.value = s;
+    paintScore();
+    if (navigator.vibrate && s % 10 === 0) navigator.vibrate(4);
+  }
+  function scoreFromPointer(ev) {
+    const r = dial.getBoundingClientRect();
+    const x = ev.clientX - (r.left + r.width / 2);
+    const y = ev.clientY - (r.top + r.height / 2);
+    let deg = (Math.atan2(y, x) * 180) / Math.PI + 90; // 0° en haut, sens des aiguilles
+    if (deg < 0) deg += 360;
+    let v = (deg / 360) * 100;
+    const prev = Number(scoreIn.value);
+    // Pas de saut de 100 à 0 (ou l'inverse) en passant par le haut du cercle
+    if (prev > 75 && v < 25) v = 100;
+    else if (prev < 25 && v > 75) v = 0;
+    setScore(v);
+  }
+  dial.addEventListener("pointerdown", (ev) => {
+    dial.setPointerCapture(ev.pointerId);
+    dial.classList.add("dragging");
+    scoreFromPointer(ev);
+  });
+  dial.addEventListener("pointermove", (ev) => { if (dial.hasPointerCapture(ev.pointerId)) scoreFromPointer(ev); });
+  const endDrag = () => dial.classList.remove("dragging");
+  dial.addEventListener("pointerup", endDrag);
+  dial.addEventListener("pointercancel", endDrag);
+  dial.addEventListener("keydown", (ev) => {
+    const s = Number(scoreIn.value);
+    const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10 }[ev.key];
+    if (step) { ev.preventDefault(); setScore(s + step); }
+    else if (ev.key === "Home") { ev.preventDefault(); setScore(0); }
+    else if (ev.key === "End") { ev.preventDefault(); setScore(100); }
+  });
+  // Boutons − / + (appui long = défile)
+  for (const [id, d] of [["#f-minus", -1], ["#f-plus", 1]]) {
+    const btn = $(id);
+    let hold, rep;
+    const stop = () => { clearTimeout(hold); clearInterval(rep); };
+    btn.addEventListener("pointerdown", () => {
+      setScore(Number(scoreIn.value) + d);
+      hold = setTimeout(() => { rep = setInterval(() => setScore(Number(scoreIn.value) + d), 70); }, 380);
+    });
+    for (const e of ["pointerup", "pointerleave", "pointercancel"]) btn.addEventListener(e, stop);
+    btn.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); setScore(Number(scoreIn.value) + d); } });
+  }
 
   $("#edit-form").addEventListener("submit", async (ev) => {
     ev.preventDefault();
@@ -346,11 +400,13 @@
 
   $("#export-btn").addEventListener("click", async () => {
     menu.hidden = true;
-    if (!entries.length) return toast("Rien à exporter pour l'instant");
+    const hasSport = window.RonrondexSport && window.RonrondexSport.data().log.length;
+    if (!entries.length && !hasSport) return toast("Rien à exporter pour l'instant");
     toast("Préparation de la sauvegarde…");
     const items = [];
     for (const e of entries) items.push({ ...e, photo: await toDataUrl(e.photo), thumb: await toDataUrl(e.thumb) });
-    const blob = new Blob([JSON.stringify({ app: "ronrondex", version: 1, items })], { type: "application/json" });
+    const sport = window.RonrondexSport ? window.RonrondexSport.data() : null;
+    const blob = new Blob([JSON.stringify({ app: "ronrondex", version: 2, items, sport })], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = `ronrondex-${new Date().toLocaleDateString("sv-SE")}.json`;
@@ -388,7 +444,11 @@
         added++;
       }
       await reload();
-      toast(added ? `${added} fiche${added > 1 ? "s" : ""} importée${added > 1 ? "s" : ""}` : "Tout était déjà dans le dex");
+      const moves = data.sport && window.RonrondexSport ? window.RonrondexSport.merge(data.sport) : 0;
+      const parts = [];
+      if (added) parts.push(`${added} fiche${added > 1 ? "s" : ""}`);
+      if (moves) parts.push(`${moves} activité${moves > 1 ? "s" : ""}`);
+      toast(parts.length ? parts.join(" et ") + " importée" + (added + moves > 1 ? "s" : "") : "Tout était déjà dans le dex");
     } catch (_) {
       toast("Ce fichier n'est pas une sauvegarde Ronrondex");
     }
@@ -429,4 +489,7 @@
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }
   reload().catch(() => toast("Le stockage du navigateur est indisponible (navigation privée ?)"));
+
+  // Partagé avec sport.js
+  window.Ronrondex = { openEdit, toast, sparkle };
 })();
