@@ -13,6 +13,8 @@
     { min: 0, label: "Tout doux" },
   ];
   const tierOf = (s) => TIERS.find((t) => s >= t.min).label;
+  const MOODS = [[95, "🌟"], [80, "😍"], [60, "🥰"], [40, "😊"], [20, "🙂"], [0, "😌"]];
+  const moodOf = (s) => MOODS.find(([m]) => s >= m)[1];
   // Couleurs douces : lavande (0 %) → mauve → corail → or (100 %)
   const colorOf = (s) => `hsl(${Math.round(230 + s * 1.7) % 360} ${40 + s * 0.15}% ${54 - s * 0.06}%)`;
   const KIND = { chat: { emoji: "🐈", label: "Chat" }, lieu: { emoji: "🌿", label: "Endroit" } };
@@ -115,22 +117,26 @@
       const card = document.createElement("button");
       card.className = "card" + (e.score >= 95 ? " legend" : "");
       card.style.setProperty("--c", colorOf(e.score));
-      card.style.animationDelay = Math.min(i * 30, 400) + "ms";
-      card.setAttribute("aria-label", `${e.name}, ${e.score} %`);
+      card.style.setProperty("--p", e.score);
+      card.style.setProperty("--tilt", ((e.num * 37) % 5 - 2) * 0.55 + "deg");
+      card.style.animationDelay = Math.min(i * 35, 420) + "ms";
+      card.setAttribute("aria-label", `${pad(e.num)} ${e.name}, ${e.score} %, ${tierOf(e.score)}`);
       card.innerHTML = `
-        <img class="pic" alt="" loading="lazy">
-        <span class="num"></span>
-        <span class="kind-dot"></span>
-        <div class="info">
+        <div class="frame">
+          <img class="pic" alt="" loading="lazy">
+          <span class="num"></span>
+          <span class="gauge"><span></span></span>
+        </div>
+        <div class="cap">
           <div class="name"></div>
-          <div class="row"><span class="bar"><i></i></span><span class="pct"></span></div>
+          <div class="tier-line"><span class="k"></span><span class="t"></span></div>
         </div>`;
       card.querySelector(".pic").src = thumbUrl(e);
       card.querySelector(".num").textContent = pad(e.num);
-      card.querySelector(".kind-dot").textContent = KIND[e.kind].emoji;
+      card.querySelector(".gauge span").textContent = e.score;
       card.querySelector(".name").textContent = e.name;
-      card.querySelector(".bar i").style.width = e.score + "%";
-      card.querySelector(".pct").textContent = e.score + " %";
+      card.querySelector(".k").textContent = KIND[e.kind].emoji;
+      card.querySelector(".t").textContent = tierOf(e.score);
       card.addEventListener("click", () => openDetail(e));
       return card;
     }));
@@ -140,12 +146,15 @@
     for (const k of ["tout", "chat", "lieu"]) {
       $(`[data-count="${k}"]`).textContent = k === "tout" ? entries.length : entries.filter((e) => e.kind === k).length;
     }
-    const stats = $("#stats");
+    $("#stats").hidden = entries.length === 0;
     if (entries.length) {
       const avg = Math.round(entries.reduce((s, e) => s + e.score, 0) / entries.length);
-      stats.textContent = `${entries.length} trouvaille${entries.length > 1 ? "s" : ""} · moyenne ${avg} %`;
-    } else {
-      stats.textContent = "chats & endroits merveilleux";
+      $("#st-count").textContent = entries.length;
+      $("#st-count").nextElementSibling.textContent = entries.length > 1 ? "trouvailles" : "trouvaille";
+      $("#st-avg").textContent = avg + " %";
+      const leg = entries.filter((e) => e.score >= 95).length;
+      $("#st-legend").textContent = leg;
+      $("#st-legend").nextElementSibling.textContent = leg > 1 ? "légendaires" : "légendaire";
     }
   }
 
@@ -165,6 +174,11 @@
     scoreIn.style.setProperty("--p", s + "%");
     $("#f-score-out").textContent = s + " %";
     $("#f-tier").textContent = tierOf(s);
+    const mood = $("#f-mood");
+    if (mood.textContent !== moodOf(s)) {
+      mood.textContent = moodOf(s);
+      mood.classList.remove("pop"); void mood.offsetWidth; mood.classList.add("pop");
+    }
   }
 
   function setPreview(blob) {
@@ -250,6 +264,7 @@
       editDlg.close();
       await reload();
       toast(editing ? "Fiche mise à jour" : `${pad(entry.num)} ${entry.name} rejoint le dex · ${entry.score} %`);
+      if (entry.score >= 95 && (!editing || editing.score < 95)) sparkle();
       if (current && current.id === entry.id) openDetail(entry);
     } catch (err) {
       showError(err && err.name === "QuotaExceededError" ? "Le téléphone manque de place pour cette photo." : "Impossible d'enregistrer : " + (err && err.message));
@@ -268,6 +283,7 @@
     img.src = img.dataset.url;
     img.alt = e.name;
     $("#d-num").textContent = `${pad(e.num)} · ${KIND[e.kind].emoji} ${KIND[e.kind].label}`;
+    detailDlg.classList.toggle("legend", e.score >= 95);
     $("#d-name").textContent = e.name;
     $("#d-meta").textContent = [e.where, fmtDate(e.date)].filter(Boolean).join(" · ");
     const ring = $("#d-ring");
@@ -276,7 +292,7 @@
     $("#d-score").textContent = e.score + " %";
     const tier = $("#d-tier");
     tier.style.setProperty("--c", colorOf(e.score));
-    tier.textContent = tierOf(e.score);
+    tier.textContent = moodOf(e.score) + " " + tierOf(e.score);
     $("#d-note").textContent = e.note || "";
     if (!detailDlg.open) detailDlg.showModal();
   }
@@ -377,6 +393,25 @@
       toast("Ce fichier n'est pas une sauvegarde Ronrondex");
     }
   });
+
+  // ---------- Paillettes pour les légendaires ----------
+  function sparkle() {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const box = document.createElement("div");
+    box.className = "sparkles";
+    box.setAttribute("aria-hidden", "true");
+    for (let i = 0; i < 26; i++) {
+      const s = document.createElement("i");
+      s.textContent = ["✨", "⭐", "🌟", "·"][i % 4];
+      s.style.left = 50 + (Math.random() - 0.5) * 70 + "%";
+      s.style.setProperty("--dx", (Math.random() - 0.5) * 160 + "px");
+      s.style.animationDelay = Math.random() * 300 + "ms";
+      s.style.fontSize = 12 + Math.random() * 18 + "px";
+      box.append(s);
+    }
+    document.body.append(box);
+    setTimeout(() => box.remove(), 2200);
+  }
 
   // ---------- Petit message ----------
   let toastTimer;

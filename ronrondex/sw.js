@@ -1,6 +1,6 @@
 // Ronrondex : fonctionne hors ligne (l'appli se charge depuis le cache).
-const CACHE = "ronrondex-v1";
-const FILES = ["./", "index.html", "style.css", "app.js", "icon.svg", "manifest.webmanifest"];
+const CACHE = "ronrondex-v2";
+const FILES = ["./", "index.html", "style.css", "app.js", "icon.svg", "manifest.webmanifest", "fonts/fraunces.woff2", "fonts/nunito.woff2"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));

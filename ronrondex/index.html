@@ -5,11 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Ronrondex — chats & endroits merveilleux</title>
   <meta name="description" content="Un pokédex tout doux pour collectionner les chats et les endroits merveilleux, avec une note de 0 à 100 % pour chaque photo.">
-  <meta name="theme-color" content="#f4eee4" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#1b1f2b" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f5efe6" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#191c27" media="(prefers-color-scheme: dark)">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="preload" href="fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/nunito.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -18,7 +20,7 @@
       <img src="icon.svg" alt="" class="logo" width="40" height="40">
       <div>
         <h1>Ronrondex</h1>
-        <p class="sub" id="stats">chats &amp; endroits merveilleux</p>
+        <p class="sub">chats &amp; endroits merveilleux</p>
       </div>
     </div>
     <button class="icon-btn" id="menu-btn" aria-label="Sauvegarde" aria-haspopup="true">⋯</button>
@@ -28,6 +30,12 @@
       <input type="file" id="import-file" accept="application/json,.json" hidden>
     </div>
   </header>
+
+  <section class="stats" id="stats" aria-label="Résumé" hidden>
+    <div class="stat"><b id="st-count">0</b><span>trouvailles</span></div>
+    <div class="stat"><b id="st-avg">0 %</b><span>en moyenne</span></div>
+    <div class="stat gold"><b id="st-legend">0</b><span>légendaires</span></div>
+  </section>
 
   <nav class="tabs" role="tablist">
     <button role="tab" class="tab active" data-filter="tout" aria-selected="true">Tout <span class="count" data-count="tout">0</span></button>
@@ -48,7 +56,19 @@
   <main>
     <section id="grid" class="grid" aria-live="polite"></section>
     <div id="empty" class="empty" hidden>
-      <div class="empty-art">🐈‍⬛ 🌙 🍃</div>
+      <svg class="empty-art" viewBox="0 0 240 150" aria-hidden="true">
+        <path d="M196 19 A16 16 0 1 0 204 44 A13 13 0 0 1 196 19Z" class="moon"/>
+        <path d="M0 128 Q60 92 120 112 T240 104 V150 H0Z" class="hill2"/>
+        <path d="M0 136 Q70 112 130 128 T240 124 V150 H0Z" class="hill"/>
+        <g class="cat">
+          <ellipse cx="110" cy="116" rx="30" ry="15"/>
+          <circle cx="84" cy="108" r="12"/>
+          <path d="M75 101 l2 -11 l7 7Z M89 98 l5 -9 l3 10Z"/>
+          <path d="M138 118 q16 2 10 -12" fill="none" stroke-width="6" stroke-linecap="round" class="tail"/>
+        </g>
+        <path d="M80 108 q3 2 6 0" class="eye" fill="none" stroke-width="1.6" stroke-linecap="round"/>
+        <text x="96" y="86" class="zz">z</text><text x="104" y="76" class="zz z2">z</text>
+      </svg>
       <h2>Ton dex est encore tout calme</h2>
       <p>Prends en photo un chat ou un endroit qui t'a fait du bien, et donne-lui un pourcentage de 0 à 100.</p>
       <button class="primary" id="empty-add">Ajouter ma première trouvaille</button>
@@ -56,7 +76,7 @@
     <div id="no-result" class="empty small" hidden><p>Rien ne correspond… respire, et essaie un autre mot.</p></div>
   </main>
 
-  <button class="fab" id="add-btn" aria-label="Ajouter une photo">＋</button>
+  <button class="fab" id="add-btn" aria-label="Ajouter une photo"><span aria-hidden="true">＋</span> Ajouter</button>
 
   <!-- Ajouter / modifier -->
   <dialog id="edit" class="sheet">
@@ -85,6 +105,7 @@
       <div class="field score-field">
         <span>Pourcentage</span>
         <div class="score-live">
+          <span class="mood" id="f-mood" aria-hidden="true">😊</span>
           <output id="f-score-out">50 %</output>
           <span class="tier" id="f-tier">Joli</span>
         </div>
