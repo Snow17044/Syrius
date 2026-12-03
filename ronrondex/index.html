@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ronrondex — chats & endroits merveilleux</title>
+  <meta name="description" content="Un pokédex tout doux pour collectionner les chats et les endroits merveilleux, avec une note de 0 à 100 % pour chaque photo.">
+  <meta name="theme-color" content="#f4eee4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1b1f2b" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <img src="icon.svg" alt="" class="logo" width="40" height="40">
+      <div>
+        <h1>Ronrondex</h1>
+        <p class="sub" id="stats">chats &amp; endroits merveilleux</p>
+      </div>
+    </div>
+    <button class="icon-btn" id="menu-btn" aria-label="Sauvegarde" aria-haspopup="true">⋯</button>
+    <div class="menu" id="menu" hidden>
+      <button id="export-btn">Exporter une sauvegarde</button>
+      <button id="import-btn">Importer une sauvegarde</button>
+      <input type="file" id="import-file" accept="application/json,.json" hidden>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" class="tab active" data-filter="tout" aria-selected="true">Tout <span class="count" data-count="tout">0</span></button>
+    <button role="tab" class="tab" data-filter="chat" aria-selected="false">🐈 Chats <span class="count" data-count="chat">0</span></button>
+    <button role="tab" class="tab" data-filter="lieu" aria-selected="false">🌿 Endroits <span class="count" data-count="lieu">0</span></button>
+  </nav>
+
+  <div class="tools">
+    <input type="search" id="search" placeholder="Chercher un nom, un lieu…" aria-label="Chercher">
+    <select id="sort" aria-label="Trier">
+      <option value="num">N° du dex</option>
+      <option value="score-desc">% le plus haut</option>
+      <option value="score-asc">% le plus bas</option>
+      <option value="recent">Plus récents</option>
+    </select>
+  </div>
+
+  <main>
+    <section id="grid" class="grid" aria-live="polite"></section>
+    <div id="empty" class="empty" hidden>
+      <div class="empty-art">🐈‍⬛ 🌙 🍃</div>
+      <h2>Ton dex est encore tout calme</h2>
+      <p>Prends en photo un chat ou un endroit qui t'a fait du bien, et donne-lui un pourcentage de 0 à 100.</p>
+      <button class="primary" id="empty-add">Ajouter ma première trouvaille</button>
+    </div>
+    <div id="no-result" class="empty small" hidden><p>Rien ne correspond… respire, et essaie un autre mot.</p></div>
+  </main>
+
+  <button class="fab" id="add-btn" aria-label="Ajouter une photo">＋</button>
+
+  <!-- Ajouter / modifier -->
+  <dialog id="edit" class="sheet">
+    <form method="dialog" id="edit-form">
+      <div class="sheet-head">
+        <h2 id="edit-title">Nouvelle trouvaille</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Fermer">✕</button>
+      </div>
+
+      <label class="photo-pick" id="photo-pick">
+        <img id="photo-preview" alt="" hidden>
+        <span id="photo-hint">📷<br>Prendre ou choisir une photo</span>
+        <input type="file" id="photo-input" accept="image/*">
+      </label>
+
+      <div class="kind" role="radiogroup" aria-label="Type">
+        <label><input type="radio" name="kind" value="chat" checked><span>🐈 Chat</span></label>
+        <label><input type="radio" name="kind" value="lieu"><span>🌿 Endroit</span></label>
+      </div>
+
+      <label class="field">
+        <span>Nom</span>
+        <input type="text" id="f-name" maxlength="60" placeholder="Pistache, la crique du phare…" required>
+      </label>
+
+      <div class="field score-field">
+        <span>Pourcentage</span>
+        <div class="score-live">
+          <output id="f-score-out">50 %</output>
+          <span class="tier" id="f-tier">Joli</span>
+        </div>
+        <input type="range" id="f-score" min="0" max="100" step="1" value="50" aria-label="Pourcentage de 0 à 100">
+        <div class="score-scale"><span>0</span><span>50</span><span>100</span></div>
+      </div>
+
+      <label class="field">
+        <span>Où ?</span>
+        <input type="text" id="f-where" maxlength="80" placeholder="Rue des Lilas, Bretagne…">
+      </label>
+
+      <label class="field">
+        <span>Date</span>
+        <input type="date" id="f-date">
+      </label>
+
+      <label class="field">
+        <span>Petit mot</span>
+        <textarea id="f-note" rows="3" maxlength="500" placeholder="Il dormait au soleil sur un muret…"></textarea>
+      </label>
+
+      <p class="error" id="edit-error" hidden></p>
+      <button type="submit" class="primary wide" id="save-btn">Ranger dans le dex</button>
+    </form>
+  </dialog>
+
+  <!-- Fiche -->
+  <dialog id="detail" class="sheet detail">
+    <div class="detail-photo"><img id="d-photo" alt=""></div>
+    <button type="button" class="icon-btn floating" data-close aria-label="Fermer">✕</button>
+    <div class="detail-body">
+      <div class="detail-head">
+        <div>
+          <p class="d-num" id="d-num">#001</p>
+          <h2 id="d-name"></h2>
+          <p class="d-meta" id="d-meta"></p>
+        </div>
+        <div class="ring" id="d-ring"><span id="d-score">0 %</span></div>
+      </div>
+      <p class="tier big" id="d-tier"></p>
+      <p class="d-note" id="d-note"></p>
+      <div class="detail-actions">
+        <button class="ghost" id="d-edit">Modifier</button>
+        <button class="ghost danger" id="d-delete">Relâcher</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "name": "Ronrondex — chats & endroits merveilleux",
+  "short_name": "Ronrondex",
+  "description": "Un pokédex tout doux de chats et d'endroits merveilleux, avec un pourcentage de 0 à 100 pour chaque photo.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4eee4",
+  "theme_color": "#f4eee4",
+  "lang": "fr",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
