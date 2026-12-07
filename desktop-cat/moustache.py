@@ -1090,7 +1090,8 @@ def autotest() -> None:
         finally:
             historique_chemin = ancien
     root.destroy()
-    print("Moustache : tout fonctionne ✔")
+    if sys.stdout:  # absent dans Moustache.exe (pas de console)
+        print("Moustache : tout fonctionne (OK)")
 
 
 def main() -> None:
