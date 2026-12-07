@@ -1,0 +1,13 @@
+{
+ "nom": "Maine Coon",
+ "description": "Un grand chat roux à poils longs, assis",
+ "credit": "Vidéo Pixabay n° 116648 (BoVibol)",
+ "animations": {
+  "assis": {
+   "images": 88,
+   "largeur": 160,
+   "hauteur": 190,
+   "fps": 5
+  }
+ }
+}

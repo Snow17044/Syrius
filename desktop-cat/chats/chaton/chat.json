@@ -1,0 +1,37 @@
+{
+ "nom": "Chaton tigré",
+ "description": "Un chaton tigré joueur",
+ "credit": "Vidéos Pixabay n° 116190, 117331 et 117426 (BoVibol)",
+ "animations": {
+  "marche": {
+   "images": 8,
+   "largeur": 149,
+   "hauteur": 125,
+   "fps": 15
+  },
+  "debout": {
+   "images": 16,
+   "largeur": 156,
+   "hauteur": 125,
+   "fps": 10
+  },
+  "assis": {
+   "images": 128,
+   "largeur": 160,
+   "hauteur": 135,
+   "fps": 10
+  },
+  "couche": {
+   "images": 90,
+   "largeur": 173,
+   "hauteur": 70,
+   "fps": 10
+  },
+  "roulade": {
+   "images": 46,
+   "largeur": 224,
+   "hauteur": 75,
+   "fps": 12
+  }
+ }
+}

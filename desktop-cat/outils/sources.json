@@ -1,0 +1,119 @@
+{
+ "chats": {
+  "bengal": {
+   "nom": "Bengal",
+   "description": "Un chat bengal tacheté qui se promène",
+   "credit": "Vidéo Pixabay n° 318833 (greenscreenfxs)",
+   "animations": [
+    {
+     "anim": "marche",
+     "video": "318833.mp4",
+     "debut": 0.8,
+     "fin": 7.5,
+     "fps": 15,
+     "hauteur": 170,
+     "boucle": true,
+     "boucle_min": 14
+    }
+   ]
+  },
+  "chaton": {
+   "nom": "Chaton tigré",
+   "description": "Un chaton tigré joueur",
+   "credit": "Vidéos Pixabay n° 116190, 117331 et 117426 (BoVibol)",
+   "animations": [
+    {
+     "anim": "marche",
+     "video": "116190-707404631.mp4",
+     "debut": 4.2,
+     "fin": 5.8,
+     "fps": 15,
+     "hauteur": 125,
+     "boucle": true,
+     "boucle_min": 8,
+     "reflet": "moyenne",
+     "erosion": 1
+    },
+    {
+     "anim": "debout",
+     "video": "116190-707404631.mp4",
+     "debut": 3.3,
+     "fin": 4.2,
+     "fps": 10,
+     "hauteur": 125,
+     "aller_retour": true,
+     "reflet": "moyenne",
+     "erosion": 1
+    },
+    {
+     "anim": "assis",
+     "video": "117426-711854284.mp4",
+     "debut": 0.0,
+     "fin": 6.5,
+     "fps": 10,
+     "hauteur": 135,
+     "aller_retour": true,
+     "reflet": "moyenne",
+     "erosion": 1
+    },
+    {
+     "anim": "couche",
+     "video": "117331-711478804.mp4",
+     "debut": 0.0,
+     "fin": 4.6,
+     "fps": 10,
+     "hauteur": 70,
+     "aller_retour": true,
+     "reflet": "moyenne",
+     "erosion": 1
+    },
+    {
+     "anim": "roulade",
+     "video": "117331-711478804.mp4",
+     "debut": 4.6,
+     "fin": 8.4,
+     "fps": 12,
+     "hauteur": 75,
+     "reflet": "moyenne",
+     "erosion": 1
+    }
+   ]
+  },
+  "roux": {
+   "nom": "Roux",
+   "description": "Un gros chat roux et blanc, assis, curieux",
+   "credit": "Vidéo Pixabay n° 112868",
+   "animations": [
+    {
+     "anim": "assis",
+     "video": "112868-696348977.mp4",
+     "debut": 0.0,
+     "fin": 9.0,
+     "fps": 5,
+     "hauteur": 185,
+     "aller_retour": true,
+     "erosion": 1
+    }
+   ]
+  },
+  "mainecoon": {
+   "nom": "Maine Coon",
+   "description": "Un grand chat roux à poils longs, assis",
+   "credit": "Vidéo Pixabay n° 116648 (BoVibol)",
+   "animations": [
+    {
+     "anim": "assis",
+     "video": "116648-708909801.mp4",
+     "debut": 0.0,
+     "fin": 9.0,
+     "fps": 5,
+     "hauteur": 190,
+     "aller_retour": true,
+     "erosion": 4,
+     "bas": 0.2,
+     "haut": 0.42
+    }
+   ]
+  }
+ }
+}

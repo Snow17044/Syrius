@@ -1,7 +1,18 @@
 # Moustache — le chat qui vit sur ton Bureau Windows
 
-Un petit chat tigré se promène au-dessus de ta barre des tâches. Il dort, joue avec ta souris,
+Un **vrai chat** (filmé, pas dessiné) vit au-dessus de ta barre des tâches. Il se promène, joue avec ta souris,
 se laisse attraper… et **range les fichiers de ton Bureau** pendant qu'un vinyle tourne.
+
+## Les chats au choix (clic droit → Choisir le chat)
+| Chat | Ce qu'il fait |
+|---|---|
+| **Bengal** (tacheté) | Se promène le long de l'écran, fait des allers-retours pour ranger, suit ta souris |
+| **Chaton tigré** | Marche, s'assoit, se couche, se roule par terre |
+| **Roux** | Reste assis là où tu le poses et regarde partout |
+| **Maine Coon** | Grand chat roux à poils longs, reste assis là où tu le poses |
+
+Les chats viennent de vraies vidéos sur fond vert, libres d'utilisation (Pixabay) ; le fond a été retiré
+avec `outils/preparer_chats.py` (voir `outils/sources.json` pour les vidéos d'origine).
 
 ## L'installer
 1. Télécharge **Moustache.exe** depuis la page *Releases* du dépôt (`moustache-latest`).
@@ -12,6 +23,7 @@ se laisse attraper… et **range les fichiers de ton Bureau** pendant qu'un viny
 | Geste | Ce qu'il fait |
 |---|---|
 | Clic sur le chat | Il ronronne ♥ |
+| Choisir le chat (clic droit) | Bengal, chaton, roux ou Maine Coon |
 | Attraper et glisser | Il pendouille, puis retombe sur ses pattes |
 | Double-clic | Il range le Bureau |
 | **Clic droit** | Son menu : ranger, annuler, jouer, dormir, taille, lancer avec Windows, cacher, quitter |

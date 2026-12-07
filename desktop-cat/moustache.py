@@ -4,7 +4,8 @@ Il se promène au-dessus de la barre des tâches, dort, joue avec la souris,
 se laisse attraper, et range les fichiers du Bureau dans des dossiers
 (Images, Documents, Musique...) pendant qu'un petit vinyle tourne.
 
-Aucune bibliothèque à installer : seulement Python (tkinter) et Windows.
+Les chats sont de vrais chats filmés sur fond vert (vidéos libres Pixabay), détourés
+par outils/preparer_chats.py. Il faut Python, tkinter et Pillow.
 Lancer :  pythonw moustache.py      (ou l'appli Moustache.exe)
 Test   :  python moustache.py --test
 """
@@ -22,18 +23,11 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox
 
+from PIL import Image, ImageDraw, ImageFont
+
 WINDOWS = sys.platform == "win32"
 NOM = "Moustache"
 CLE = "#010203"  # couleur rendue transparente (invisible et « traversable » par la souris)
-
-# Couleurs du chat (tigré roux)
-PELAGE = "#c58a4f"
-PELAGE_LOIN = "#a8713d"
-RAYURES = "#6e4423"
-VENTRE = "#f1dcb9"
-CONTOUR = "#3b2414"
-ROSE = "#e89a9a"
-YEUX = "#7fbf4d"
 
 
 # ---------------------------------------------------------------- réglages
@@ -47,7 +41,8 @@ def dossier_appli() -> Path:
 
 
 REGLAGES_DEFAUT = {
-    "taille": 1.0,
+    "chat": "bengal",
+    "taille": 0.75,
     "vinyle": True,
     "vinyle_pos": None,
     "rangement_auto": False,
@@ -362,163 +357,227 @@ class Musique:
         self.etat = "arret"
 
 
-# ---------------------------------------------------------------- dessin du chat
+# ---------------------------------------------------------------- les chats (vraies vidéos)
 
 
-class Pinceau:
-    """Dessine dans un repère « chat » : x vers l'avant, y vers le haut, en pixels × taille."""
-
-    def __init__(self, canvas: tk.Canvas, ox: float, oy: float, s: float, sens: int) -> None:
-        self.c, self.ox, self.oy, self.s, self.d = canvas, ox, oy, s, sens
-
-    def p(self, x: float, y: float) -> tuple[float, float]:
-        return self.ox + self.d * x * self.s, self.oy - y * self.s
-
-    def pts(self, *xy: tuple[float, float]) -> list[float]:
-        out: list[float] = []
-        for x, y in xy:
-            out.extend(self.p(x, y))
-        return out
-
-    def ovale(self, x1, y1, x2, y2, fill, outline=CONTOUR, w=1.5):
-        a, b = self.p(x1, y1)
-        c, d = self.p(x2, y2)
-        self.c.create_oval(min(a, c), min(b, d), max(a, c), max(b, d),
-                           fill=fill, outline=outline or fill, width=w * self.s)
-
-    def trait(self, *xy, fill=CONTOUR, w=1.5, lisse=False):
-        self.c.create_line(*self.pts(*xy), fill=fill, width=max(1, w * self.s),
-                           capstyle=tk.ROUND, joinstyle=tk.ROUND, smooth=lisse)
-
-    def forme(self, *xy, fill, outline=CONTOUR, w=1.5, lisse=False):
-        self.c.create_polygon(*self.pts(*xy), fill=fill, outline=outline or fill,
-                              width=w * self.s, smooth=lisse)
-
-    def patte(self, x1, y1, x2, y2, couleur=PELAGE):
-        self.trait((x1, y1), (x2, y2), fill=CONTOUR, w=9)
-        self.trait((x1, y1), (x2, y2), fill=couleur, w=6.5)
-
-    def queue(self, *xy):
-        self.trait(*xy, fill=CONTOUR, w=9, lisse=True)
-        self.trait(*xy, fill=PELAGE, w=6.5, lisse=True)
-        self.trait(xy[-2], xy[-1], fill=RAYURES, w=6.5)
+def dossier_ressources() -> Path:
+    return Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
 
 
-def tete(pc: Pinceau, hx: float, hy: float, yeux: str = "ouverts", bouche: bool = False,
-         clin: bool = False) -> None:
-    """Tête de trois quarts, tournée vers l'avant (x positif)."""
-    # oreilles
-    pc.forme((hx - 13, hy + 6), (hx - 10, hy + 23), (hx - 1, hy + 12), fill=PELAGE)
-    pc.forme((hx - 10, hy + 9), (hx - 8.5, hy + 18), (hx - 4, hy + 12), fill=ROSE, outline="")
-    pc.forme((hx + 2, hy + 12), (hx + 11, hy + 23), (hx + 14, hy + 6), fill=PELAGE)
-    pc.forme((hx + 5, hy + 12), (hx + 10, hy + 18), (hx + 11.5, hy + 9), fill=ROSE, outline="")
-    # crâne
-    pc.ovale(hx - 16, hy - 13, hx + 16, hy + 14, PELAGE)
-    for dx in (-4, 0, 4):  # rayures du front
-        pc.trait((hx + dx, hy + 13), (hx + dx * 0.6, hy + 6), fill=RAYURES, w=2)
-    pc.trait((hx - 16, hy + 1), (hx - 11, hy + 2), fill=RAYURES, w=2)
-    # museau
-    pc.ovale(hx - 1, hy - 12, hx + 15, hy - 1, VENTRE, outline="")
-    pc.forme((hx + 6, hy - 2), (hx + 10, hy - 2), (hx + 8, hy - 5), fill=ROSE, outline=CONTOUR, w=1)
-    if bouche:
-        pc.ovale(hx + 4, hy - 11, hx + 11, hy - 6, "#7a2e2e")
-    else:
-        pc.trait((hx + 8, hy - 5), (hx + 6, hy - 8), (hx + 4, hy - 7), w=1.2)
-        pc.trait((hx + 8, hy - 5), (hx + 10, hy - 8), (hx + 12, hy - 7), w=1.2)
-    # moustaches
-    for dy in (-4, -7):
-        pc.trait((hx + 13, hy + dy), (hx + 26, hy + dy * 1.2 + 1), fill="#fff8ee", w=0.8)
-        pc.trait((hx - 1, hy + dy), (hx - 12, hy + dy * 1.2 + 1), fill="#fff8ee", w=0.8)
-    # yeux
-    for ex in (hx - 5, hx + 8):
-        if yeux == "fermes" or clin:
-            pc.trait((ex - 3, hy + 3), (ex, hy + 1), (ex + 3, hy + 3), w=1.6, lisse=True)
-        elif yeux == "contents":
-            pc.trait((ex - 3, hy + 1), (ex, hy + 4), (ex + 3, hy + 1), w=1.6, lisse=True)
+def chats_disponibles() -> dict[str, dict]:
+    res = {}
+    base = dossier_ressources() / "chats"
+    for d in sorted(base.iterdir()) if base.is_dir() else []:
+        try:
+            res[d.name] = json.loads((d / "chat.json").read_text("utf-8"))
+        except (OSError, ValueError):
+            pass
+    return res
+
+
+# vitesse de marche naturelle (pixels par seconde, à la taille d'origine des images)
+VITESSE = {"bengal": 120.0, "chaton": 70.0}
+
+
+class Chat:
+    """Les animations d'un chat, découpées en images, mises à la bonne taille et retournées si besoin."""
+
+    def __init__(self, ident: str, echelle: float) -> None:
+        self.ident = ident
+        d = dossier_ressources() / "chats" / ident
+        self.meta = json.loads((d / "chat.json").read_text("utf-8"))
+        self.nom = self.meta["nom"]
+        self.anims: dict[str, list[Image.Image]] = {}
+        self.fps: dict[str, float] = {}
+        for nom, m in self.meta["animations"].items():
+            planche = Image.open(d / f"{nom}.png").convert("RGBA")
+            w, h = m["largeur"], m["hauteur"]
+            nw, nh = max(1, round(w * echelle)), max(1, round(h * echelle))
+            self.anims[nom] = [planche.crop((k * w, 0, k * w + w, h)).resize((nw, nh), Image.LANCZOS)
+                               for k in range(m["images"])]
+            self.fps[nom] = float(m["fps"])
+        self._miroirs: dict[tuple[str, int], Image.Image] = {}
+        self.marche = "marche" in self.anims
+        self.vitesse = VITESSE.get(ident, 90.0) * echelle
+        self.repos = next(a for a in ("assis", "debout", "marche") if a in self.anims)
+        self.couche = "couche" if "couche" in self.anims else self.repos
+        self.largeur = max(im.width for ims in self.anims.values() for im in ims)
+        self.hauteur = max(im.height for ims in self.anims.values() for im in ims)
+
+    def image(self, anim: str, k: int, sens: int) -> Image.Image:
+        if anim not in self.anims:
+            anim = self.repos
+        ims = self.anims[anim]
+        k %= len(ims)
+        if sens > 0:
+            return ims[k]
+        cle = (anim, k)
+        if cle not in self._miroirs:
+            self._miroirs[cle] = ims[k].transpose(Image.FLIP_LEFT_RIGHT)
+        return self._miroirs[cle]
+
+    def nb(self, anim: str) -> int:
+        return len(self.anims.get(anim, self.anims[self.repos]))
+
+
+# ---------------------------------------------------------------- polices et petits dessins
+
+
+def police(taille: int, symboles: bool = False) -> ImageFont.ImageFont:
+    noms = (["seguisym.ttf", "seguiemj.ttf"] if symboles else ["segoeui.ttf"]) + \
+        ["DejaVuSans.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "arial.ttf"]
+    for n in noms:
+        try:
+            return ImageFont.truetype(n, taille)
+        except OSError:
+            continue
+    return ImageFont.load_default()
+
+
+def couper_lignes(dessin: ImageDraw.ImageDraw, texte: str, f, largeur: int) -> list[str]:
+    lignes, cur = [], ""
+    for mot in texte.split():
+        essai = f"{cur} {mot}".strip()
+        if dessin.textlength(essai, font=f) <= largeur or not cur:
+            cur = essai
         else:
-            pc.ovale(ex - 3, hy - 1, ex + 3, hy + 6, YEUX, w=1)
-            pc.ovale(ex - 0.8, hy, ex + 1.2, hy + 5, "#111", outline="")
-            pc.ovale(ex + 0.5, hy + 3.5, ex + 1.8, hy + 5, "white", outline="")
+            lignes.append(cur)
+            cur = mot
+    if cur:
+        lignes.append(cur)
+    return lignes
 
 
-def feuille(pc: Pinceau, x: float, y: float) -> None:
-    pc.forme((x, y), (x + 13, y + 2), (x + 11, y + 17), (x - 2, y + 15), fill="white", w=1)
+def dessiner_feuille(img: Image.Image, x: int, y: int, s: float) -> None:
+    d = ImageDraw.Draw(img)
+    w, h = int(16 * s) + 6, int(20 * s) + 7
+    d.polygon([(x, y + 2), (x + w, y), (x + w + 2, y + h), (x + 2, y + h + 2)], fill=(255, 255, 255, 255),
+              outline=(120, 120, 120, 255))
     for k in range(3):
-        pc.trait((x + 2, y + 5 + k * 3.5), (x + 9, y + 6 + k * 3.5), fill="#8aa0c8", w=1)
+        yy = y + 5 + k * (h - 6) // 3
+        d.line([(x + 4, yy + 1), (x + w - 3, yy)], fill=(120, 150, 205, 255), width=1)
 
 
-def chat_marche(pc: Pinceau, t: float, porte: bool = False, clin: bool = False) -> None:
-    ph = t * 2 * math.pi
-    bob = abs(math.sin(ph)) * 1.5
-    sway = math.sin(ph / 2) * 5
-    pc.queue((-30, 34), (-46, 40), (-54 + sway * 0.3, 54), (-48 + sway, 68))
-    # pattes du fond (plus sombres)
-    for x, dec in ((-20, math.pi), (24, 0)):
-        o = 7 * math.sin(ph + dec)
-        pc.patte(x, 24, x + o, 3 + max(0, 3 * math.cos(ph + dec)), PELAGE_LOIN)
-    # corps
-    pc.ovale(-35, 16 + bob, 32, 45 + bob, PELAGE)
-    pc.ovale(-22, 15 + bob, 22, 26 + bob, VENTRE, outline="")
-    for x in (-22, -12, -2, 8):
-        pc.trait((x, 45 + bob), (x - 4, 35 + bob), fill=RAYURES, w=3)
-    # pattes de devant (plus claires)
-    for x, dec in ((-26, 0), (18, math.pi)):
-        o = 7 * math.sin(ph + dec)
-        pc.patte(x, 24 + bob, x + o, 3 + max(0, 3 * math.cos(ph + dec)))
-    tete(pc, 38, 47 + bob, clin=clin)
-    if porte:
-        feuille(pc, 45, 25 + bob)
+# ---------------------------------------------------------------- affichage avec vraie transparence
 
 
-def chat_assis(pc: Pinceau, t: float, yeux: str = "ouverts", bouche: bool = False,
-               clin: bool = False) -> None:
-    sway = math.sin(t * 1.3) * 4
-    pc.queue((-14, 4), (-32, 3), (-42, 9 + sway * 0.4), (-36, 17 + sway))
-    pc.forme((-20, 2), (-25, 22), (-14, 44), (4, 50), (16, 38), (19, 3), fill=PELAGE, lisse=True)
-    pc.ovale(1, 12, 17, 42, VENTRE, outline="")
-    pc.ovale(-26, 0, 2, 24, PELAGE)
-    pc.trait((-18, 20), (-12, 10), fill=RAYURES, w=3)
-    pc.trait((-10, 22), (-6, 12), fill=RAYURES, w=3)
-    pc.patte(6, 28, 6, 3)
-    pc.patte(13, 28, 14, 3)
-    tete(pc, 8, 62, yeux=yeux, bouche=bouche, clin=clin)
+class AffichageCouche:
+    """Fenêtre Windows « en couche » : chaque pixel a sa propre transparence (bords doux du pelage).
+
+    Les clics passent à travers les zones transparentes et arrivent à Tk sur le chat.
+    """
+
+    def __init__(self, root: tk.Tk) -> None:
+        import ctypes
+        from ctypes import wintypes as W
+
+        self.ct = ctypes
+        self.W = W
+        u, g = ctypes.windll.user32, ctypes.windll.gdi32
+        self.u, self.g = u, g
+        u.GetAncestor.restype = W.HWND
+        u.GetAncestor.argtypes = [W.HWND, W.UINT]
+        u.GetWindowLongW.restype = ctypes.c_long
+        u.GetWindowLongW.argtypes = [W.HWND, ctypes.c_int]
+        u.SetWindowLongW.restype = ctypes.c_long
+        u.SetWindowLongW.argtypes = [W.HWND, ctypes.c_int, ctypes.c_long]
+        u.GetDC.restype = W.HDC
+        u.GetDC.argtypes = [W.HWND]
+        u.ReleaseDC.argtypes = [W.HWND, W.HDC]
+        g.CreateCompatibleDC.restype = W.HDC
+        g.CreateCompatibleDC.argtypes = [W.HDC]
+        g.CreateDIBSection.restype = W.HBITMAP
+        g.CreateDIBSection.argtypes = [W.HDC, ctypes.c_void_p, W.UINT, ctypes.POINTER(ctypes.c_void_p),
+                                       W.HANDLE, W.DWORD]
+        g.SelectObject.restype = W.HGDIOBJ
+        g.SelectObject.argtypes = [W.HDC, W.HGDIOBJ]
+        g.DeleteObject.argtypes = [W.HGDIOBJ]
+        g.DeleteDC.argtypes = [W.HDC]
+        u.UpdateLayeredWindow.restype = W.BOOL
+        u.UpdateLayeredWindow.argtypes = [W.HWND, W.HDC, ctypes.POINTER(W.POINT), ctypes.POINTER(W.SIZE),
+                                          W.HDC, ctypes.POINTER(W.POINT), W.COLORREF, ctypes.c_void_p, W.DWORD]
+
+        class BIH(ctypes.Structure):
+            _fields_ = [("biSize", W.DWORD), ("biWidth", W.LONG), ("biHeight", W.LONG),
+                        ("biPlanes", W.WORD), ("biBitCount", W.WORD), ("biCompression", W.DWORD),
+                        ("biSizeImage", W.DWORD), ("biXPelsPerMeter", W.LONG), ("biYPelsPerMeter", W.LONG),
+                        ("biClrUsed", W.DWORD), ("biClrImportant", W.DWORD)]
+
+        class BLEND(ctypes.Structure):
+            _fields_ = [("op", ctypes.c_ubyte), ("flags", ctypes.c_ubyte), ("alpha", ctypes.c_ubyte),
+                        ("fmt", ctypes.c_ubyte)]
+
+        self.BIH, self.blend = BIH, BLEND(0, 0, 255, 1)  # AC_SRC_OVER, opacité 255, AC_SRC_ALPHA
+        root.update_idletasks()
+        root.update()
+        self.hwnd = u.GetAncestor(W.HWND(root.winfo_id()), 2)  # GA_ROOT
+        st = u.GetWindowLongW(self.hwnd, -20)  # GWL_EXSTYLE
+        u.SetWindowLongW(self.hwnd, -20, st | 0x80000 | 0x80)  # WS_EX_LAYERED | WS_EX_TOOLWINDOW
+        self.montrer(Image.new("RGBA", (8, 8)), 0, 0)  # vérifie tout de suite que ça marche
+
+    def montrer(self, img: Image.Image, x: int, y: int) -> None:
+        ct, W, u, g = self.ct, self.W, self.u, self.g
+        w, h = img.size
+        r, gg, b, a = img.split()
+        from PIL import ImageChops
+
+        donnees = Image.merge("RGBA", (ImageChops.multiply(b, a), ImageChops.multiply(gg, a),
+                                       ImageChops.multiply(r, a), a)).tobytes()  # BGRA prémultiplié
+        ecran = u.GetDC(None)
+        mem = g.CreateCompatibleDC(ecran)
+        bih = self.BIH(ct.sizeof(self.BIH), w, -h, 1, 32, 0, 0, 0, 0, 0, 0)
+        bits = ct.c_void_p()
+        bmp = g.CreateDIBSection(mem, ct.byref(bih), 0, ct.byref(bits), None, 0)
+        try:
+            if not bmp or not bits:
+                raise OSError("CreateDIBSection")
+            ct.memmove(bits, donnees, len(donnees))
+            ancien = g.SelectObject(mem, bmp)
+            ok = u.UpdateLayeredWindow(self.hwnd, ecran, ct.byref(W.POINT(x, y)), ct.byref(W.SIZE(w, h)),
+                                       mem, ct.byref(W.POINT(0, 0)), 0, ct.byref(self.blend), 2)  # ULW_ALPHA
+            g.SelectObject(mem, ancien)
+            if not ok:
+                raise OSError("UpdateLayeredWindow")
+        finally:
+            if bmp:
+                g.DeleteObject(bmp)
+            g.DeleteDC(mem)
+            u.ReleaseDC(None, ecran)
 
 
-def chat_dort(pc: Pinceau, t: float) -> None:
-    souffle = math.sin(t * 1.2) * 1.2
-    pc.ovale(-36, 0, 30, 30 + souffle, PELAGE)
-    for x in (-24, -14, -4, 6):
-        pc.trait((x, 29 + souffle), (x - 3, 20), fill=RAYURES, w=3)
-    tete(pc, 22, 17 + souffle * 0.5, yeux="fermes")
-    pc.queue((-34, 8), (-18, 1), (6, 0), (24, 3), (32, 8))
+class AffichageTk:
+    """Repli : image dans un canevas (bords nets sous Windows avec la couleur transparente)."""
 
+    def __init__(self, root: tk.Tk) -> None:
+        self.root = root
+        self.cle = (1, 2, 3)
+        self.transparent = False
+        try:
+            root.attributes("-transparentcolor", CLE)
+            self.transparent = True
+        except tk.TclError:
+            pass
+        self.canvas = tk.Canvas(root, bg=CLE if self.transparent else "#2d4a73", highlightthickness=0)
+        self.canvas.pack(fill="both", expand=True)
+        self.photo = None
 
-def chat_attrape(pc: Pinceau, t: float) -> None:
-    """Tenu par la peau du cou : tout pendouille."""
-    bal = math.sin(t * 5) * 4
-    pc.queue((0, 34), (3 + bal, 18), (-2 + bal * 1.5, 2))
-    pc.patte(-8, 40, -10 + bal * 0.5, 22, PELAGE_LOIN)
-    pc.patte(8, 40, 10 + bal * 0.5, 22, PELAGE_LOIN)
-    pc.ovale(-13, 30, 13, 84, PELAGE)
-    pc.ovale(-7, 36, 7, 74, VENTRE, outline="")
-    pc.patte(-9, 74, -12 + bal * 0.3, 56)
-    pc.patte(9, 74, 12 + bal * 0.3, 56)
-    tete(pc, 0, 96, bouche=True)
+    def montrer(self, img: Image.Image, x: int, y: int) -> None:
+        from PIL import ImageTk
 
-
-def chat_saute(pc: Pinceau, t: float) -> None:
-    pc.queue((-30, 40), (-48, 48), (-60, 50))
-    pc.patte(-22, 30, -38, 22, PELAGE_LOIN)
-    pc.patte(22, 32, 40, 26, PELAGE_LOIN)
-    pc.ovale(-35, 22, 32, 48, PELAGE)
-    for x in (-22, -12, -2, 8):
-        pc.trait((x, 48), (x - 4, 38), fill=RAYURES, w=3)
-    pc.patte(-26, 30, -44, 20)
-    pc.patte(18, 32, 38, 22)
-    tete(pc, 38, 52, bouche=True)
+        if self.transparent:
+            fond = Image.new("RGB", img.size, self.cle)
+            fond.paste(img, (0, 0), img.getchannel("A").point(lambda a: 255 if a > 110 else 0))
+            img = fond
+        self.photo = ImageTk.PhotoImage(img)
+        self.canvas.config(width=img.width, height=img.height)
+        self.canvas.delete("all")
+        self.canvas.create_image(0, 0, image=self.photo, anchor="nw")
 
 
 # ---------------------------------------------------------------- l'appli
+
+
+TAILLES = (("Petit", 0.55), ("Moyen", 0.75), ("Grand", 1.0))
 
 
 class Moustache:
@@ -528,23 +587,30 @@ class Moustache:
         self.root = root
         self.test = test
         self.reglages = lire_reglages()
-        self.s = float(self.reglages.get("taille", 1.0))
+        self.s = float(self.reglages.get("taille", 0.75))
         self.zl, self.zh, self.zr, self.zb = zone_de_travail(root)
         self.musique = Musique()
         self.musique.charger(self.reglages.get("dossier_musique", ""))
+        self.choix = chats_disponibles()
+        if not self.choix:
+            raise SystemExit("Aucun chat trouvé (dossier « chats » manquant).")
+        ident = self.reglages.get("chat")
+        self.chat = Chat(ident if ident in self.choix else next(iter(self.choix)), self.s)
+        self.f_bulle = police(14)
+        self.f_symb = police(int(20 * max(self.s, 0.7)), symboles=True)
 
         self.x = random.uniform(self.zl + 150, max(self.zl + 151, self.zr - 300))
         self.y = float(self.zb)  # position des pattes
         self.sens = random.choice((-1, 1))
-        self.etat = "marche"
-        self.fin_etat = time.time() + 4
-        self.cible = self._cible_au_hasard()
+        self.etat = "repos"
+        self.fin_etat = time.time() + 3
+        self.cible = self.x
         self.t = 0.0
+        self.pas = 0.0  # avancement de l'animation
         self.vy = 0.0
         self.bulle = ""
         self.fin_bulle = 0.0
         self.coeur = 0.0
-        self.clin = 0.0
         self.porte = False
         self.file: list[list[Path]] = []
         self.ranges: list[tuple[str, str]] = []
@@ -552,40 +618,38 @@ class Moustache:
         self.prochain_auto = time.time() + 3600
         self.angle = 0.0
         self.cache_jusqua = 0.0
+        self.caresses = 0
 
-        self._taille_fenetre()
         root.overrideredirect(True)
         root.attributes("-topmost", True)
-        root.configure(bg=CLE)
-        try:
-            root.attributes("-transparentcolor", CLE)
-        except tk.TclError:
-            pass  # hors Windows : fond visible, sans gravité
-        self.canvas = tk.Canvas(root, width=self.W, height=self.H, bg=CLE, highlightthickness=0)
-        self.canvas.pack()
-        self.canvas.bind("<ButtonPress-1>", self._presse)
-        self.canvas.bind("<B1-Motion>", self._glisse)
-        self.canvas.bind("<ButtonRelease-1>", self._lache)
-        self.canvas.bind("<Double-Button-1>", lambda e: self.demander_rangement())
-        self.canvas.bind("<Button-3>", self._menu)
+        self._dimensions()
+        root.geometry(f"{self.W}x{self.H}+{int(self.x - self.W / 2)}+{int(self.y - self.H)}")
+        self.affichage = None
+        if WINDOWS:
+            try:
+                self.affichage = AffichageCouche(root)
+            except Exception:
+                self.affichage = None
+        if self.affichage is None:
+            self.affichage = AffichageTk(root)
+        root.bind("<ButtonPress-1>", self._presse)
+        root.bind("<B1-Motion>", self._glisse)
+        root.bind("<ButtonRelease-1>", self._lache)
+        root.bind("<Double-Button-1>", lambda e: self.demander_rangement())
+        root.bind("<Button-3>", self._menu)
         self._appui = None
         self._traine = False
 
         self._creer_vinyle()
-        self.dire("Miaou ! Je suis Moustache. Clic droit pour mon menu.", 5)
+        self.dire(f"Miaou ! Clic droit sur moi pour mon menu.", 5)
         self.root.after(self.TICK, self._boucle)
         self.root.after(1000, self._lent)
 
     # ---- fenêtres
 
-    def _taille_fenetre(self) -> None:
-        self.W = int(max(240, 170 * self.s))
-        self.H = int(70 + 120 * self.s)
-
-    def _placer(self) -> None:
-        x = int(self.x - self.W / 2)
-        y = int(self.y - self.H + 4)
-        self.root.geometry(f"{self.W}x{self.H}+{x}+{y}")
+    def _dimensions(self) -> None:
+        self.W = int(max(250, self.chat.largeur + 70))
+        self.H = int(self.chat.hauteur * 1.35 + 80)
 
     def _creer_vinyle(self) -> None:
         self.v = tk.Toplevel(self.root)
@@ -600,10 +664,7 @@ class Moustache:
         self.vc = tk.Canvas(self.v, width=self.VW, height=self.VH, bg=CLE, highlightthickness=0)
         self.vc.pack()
         pos = self.reglages.get("vinyle_pos")
-        if pos:
-            vx, vy = pos
-        else:
-            vx, vy = self.zr - self.VW - 24, self.zb - self.VH - 2
+        vx, vy = pos if pos else (self.zr - self.VW - 24, self.zb - self.VH - 2)
         self.v.geometry(f"{self.VW}x{self.VH}+{int(vx)}+{int(vy)}")
         self.vc.bind("<ButtonPress-1>", self._v_presse)
         self.vc.bind("<B1-Motion>", self._v_glisse)
@@ -622,7 +683,7 @@ class Moustache:
     # ---- comportement
 
     def _cible_au_hasard(self) -> float:
-        return random.uniform(self.zl + 70, self.zr - 70)
+        return random.uniform(self.zl + 90, self.zr - 90)
 
     def _changer(self, etat: str, duree: float) -> None:
         self.etat = etat
@@ -633,42 +694,66 @@ class Moustache:
         if self.file:
             return self._prochain_voyage()
         r = random.random()
+        if not self.chat.marche:  # chat casanier : il reste où on le pose
+            if r < 0.55:
+                self._changer("repos", random.uniform(8, 20))
+            elif r < 0.85:
+                self._changer("dort", random.uniform(15, 40))
+            elif "roulade" in self.chat.anims:
+                self._changer("roulade", 60)
+            else:
+                self._changer("repos", 10)
+            return
         if self.musique.etat == "lecture" and self.reglages.get("vinyle", True) and r < 0.35:
-            self.cible = self.v.winfo_x() - 40
-            self.cible = min(max(self.cible, self.zl + 60), self.zr - 60)
-            return self._changer("vers_vinyle", 30)
-        if r < 0.40:
+            self.cible = min(max(self.v.winfo_x() - 60, self.zl + 80), self.zr - 80)
+            return self._changer("vers_vinyle", 40)
+        if r < 0.45:
             self.cible = self._cible_au_hasard()
-            self._changer("marche", 30)
-        elif r < 0.62:
-            self._changer("assis", random.uniform(4, 10))
-        elif r < 0.80:
+            self._changer("marche", 40)
+        elif r < 0.65:
+            self._changer("repos", random.uniform(4, 10))
+        elif r < 0.80 and "couche" in self.chat.anims:
             self._changer("dort", random.uniform(15, 40))
+        elif r < 0.80:
+            self._changer("repos", random.uniform(4, 10))
+        elif r < 0.88 and "roulade" in self.chat.anims:
+            self._changer("roulade", 60)
         else:
             self._changer("chasse", random.uniform(6, 12))
 
     def _prochain_voyage(self) -> None:
         self.porte = True
-        self.cible = self._cible_au_hasard()
-        self._changer("range", 60)
+        if self.chat.marche:
+            self.cible = self._cible_au_hasard()
+            self._changer("range", 60)
+        else:
+            self._changer("pose", 0.6)  # chat casanier : il « supervise » sur place
+            self.root.after(500, lambda: self.file and self._deposer())
 
     def _avancer(self, vitesse: float) -> bool:
-        """Marche vers self.cible ; vrai une fois arrivé."""
+        """Marche vers self.cible (vitesse en pixels par seconde) ; vrai une fois arrivé."""
+        pas = vitesse * self.TICK / 1000
         ecart = self.cible - self.x
-        if abs(ecart) <= vitesse:
+        if abs(ecart) <= pas:
             self.x = self.cible
             return True
         self.sens = 1 if ecart > 0 else -1
-        self.x += self.sens * vitesse
+        self.x += self.sens * pas
+        # l'animation suit la vitesse : les pattes ne glissent pas
+        self.pas += self.chat.fps["marche"] * self.TICK / 1000 * (vitesse / self.chat.vitesse)
         return False
 
     def _boucle(self) -> None:
         try:
             self._etape()
-            self._dessiner()
+            self._afficher()
             self._dessiner_vinyle()
+        except Exception:
+            if self.test:
+                raise
         finally:
-            self.root.after(self.TICK, self._boucle)
+            if not self.test:
+                self.root.after(self.TICK, self._boucle)
 
     def _etape(self) -> None:
         dt = self.TICK / 1000
@@ -679,13 +764,12 @@ class Moustache:
             self.root.deiconify()
             if self.reglages.get("vinyle", True):
                 self.v.deiconify()
-            self.dire("Coucou, revoilà Moustache !")
-        if random.random() < 0.01:
-            self.clin = maintenant + 0.15
-        if self.musique.etat == "lecture" or self.etat == "range":
+            self.dire("Coucou, me revoilà !")
+        if self.musique.etat == "lecture" or self.file:
             self.angle = (self.angle + 9) % 360
 
         e = self.etat
+        v = self.chat.vitesse
         if e == "attrape":
             return
         if e == "chute":
@@ -695,9 +779,9 @@ class Moustache:
                 self.y = float(self.zb)
                 self.vy = 0
                 self.dire(random.choice(["Hé ! Doucement !", "Retombé sur mes pattes.", "Pfff…"]))
-                self._changer("assis", 4)
+                self._changer("repos", 4)
         elif e in ("marche", "vers_vinyle"):
-            if self._avancer(2.2 * self.s):
+            if self._avancer(v):
                 if e == "vers_vinyle":
                     self.sens = 1
                     self._changer("ecoute", random.uniform(12, 25))
@@ -705,25 +789,27 @@ class Moustache:
                     self._choisir_activite()
         elif e == "chasse":
             px = self.root.winfo_pointerx()
-            self.cible = min(max(px, self.zl + 60), self.zr - 60)
-            if abs(self.cible - self.x) < 25:
+            self.cible = min(max(px, self.zl + 80), self.zr - 80)
+            if abs(self.cible - self.x) < 30 * self.s + 10:
                 self.sens = 1 if px >= self.x else -1
-                self.t = 0
             else:
-                self._avancer(4.0 * self.s)
+                self._avancer(v * 1.6)
             if maintenant > self.fin_etat:
-                self._changer("assis", 4)
+                self._changer("repos", 4)
         elif e == "range":
-            if self._avancer(4.2 * self.s):
+            if self._avancer(v * 1.5):
                 self._deposer()
+        elif e == "roulade":
+            if self.t * self.chat.fps.get("roulade", 10) >= self.chat.nb("roulade"):
+                self._changer("dort", random.uniform(10, 20))
         elif e == "pose":
-            if maintenant > self.fin_etat:
+            if maintenant > self.fin_etat and not (self.file and not self.chat.marche):
                 self._prochain_voyage() if self.file else self._fin_rangement()
-        elif maintenant > self.fin_etat:  # assis, dort, ecoute, content
+        elif maintenant > self.fin_etat:  # repos, dort, ecoute, content
             self._choisir_activite()
 
-        if (self.etat in ("marche", "chasse", "assis") and not self.file
-                and maintenant > self.fin_bulle + 20 and random.random() < 0.002):
+        if (e in ("marche", "repos") and not self.file and maintenant > self.fin_bulle + 25
+                and random.random() < 0.002):
             self.dire(random.choice(["Miaou.", "J'ai faim…", "Tu travailles bien !",
                                      "Ce Bureau mériterait un petit rangement…", "Prrrt ?"]))
 
@@ -751,7 +837,7 @@ class Moustache:
             return
         fichiers = fichiers_a_ranger(self.bureau)
         if not fichiers:
-            self.dire("Ton Bureau est déjà tout propre ✨", 4)
+            self.dire("Ton Bureau est déjà tout propre !", 4)
             return
         compte: dict[str, int] = {}
         for f in fichiers:
@@ -779,6 +865,8 @@ class Moustache:
         self._prochain_voyage()
 
     def _deposer(self) -> None:
+        if not self.file:
+            return
         lot = self.file.pop(0)
         faits = [r for r in (ranger_un(f, self.bureau) for f in lot) if r]
         self.ranges.extend(faits)
@@ -788,13 +876,18 @@ class Moustache:
             nom = nom if len(nom) <= 22 else nom[:19] + "…"
             plus = f" (+{len(faits) - 1})" if len(faits) > 1 else ""
             self.dire(f"{nom}{plus} → {Path(faits[0][1]).parent.name}", 1.6)
-        self._changer("pose", 0.9)
+        if self.chat.marche:
+            self._changer("pose", 0.9)
+        elif self.file:
+            self.root.after(1300, self._deposer)
+        else:
+            self.root.after(1300, self._fin_rangement)
 
     def _fin_rangement(self) -> None:
         ajouter_historique(self.ranges)
         n = len(self.ranges)
         self.ranges = []
-        self.dire(f"Bureau rangé ! {n} fichier(s) ✨" if n else "Rien n'a pu bouger (fichiers ouverts ?)", 5)
+        self.dire(f"Bureau rangé ! {n} fichier(s) ♥" if n else "Rien n'a pu bouger (fichiers ouverts ?)", 5)
         self.coeur = time.time() + 3
         self._changer("content", 5)
 
@@ -820,23 +913,23 @@ class Moustache:
             self.etat = "attrape"
             self.dire(random.choice(["Miaaaou !", "Pose-moi !", "Je vole !"]), 2)
         if self._traine:
-            # on tient le chat par la peau du cou (en haut de la tête)
             self.x = e.x_root
-            self.y = e.y_root + 112 * self.s
+            self.y = e.y_root + self.chat.hauteur * 0.85
 
     def _lache(self, e) -> None:
         if self._traine:
             self.y = min(self.y, float(self.zb))
-            self.x = min(max(self.x, self.zl + 40), self.zr - 40)
+            self.x = min(max(self.x, self.zl + 60), self.zr - 60)
             self._changer("chute", 10)
             self.vy = 0
         else:
+            self.caresses += 1
             if self.etat == "dort":
                 self.dire("Mmh… quoi ? Je dormais…", 3)
             else:
                 self.dire(random.choice(["Rrrrr… ♥", "Prrrrt ♥", "Encore !", "Miaou ♥"]), 2.5)
             self.coeur = time.time() + 2.5
-            if self.etat != "range":
+            if self.etat not in ("range", "pose"):
                 self._changer("content", 3)
         self._appui = None
         self._traine = False
@@ -849,13 +942,22 @@ class Moustache:
         m.add_checkbutton(label="Ranger tout seul toutes les heures", variable=auto,
                           command=lambda: self._regle_auto(auto.get()))
         m.add_separator()
-        m.add_command(label="🐟  Viens jouer (suis la souris)", command=lambda: self._changer("chasse", 15))
-        m.add_command(label="💤  Fais dodo", command=lambda: self._changer("dort", 120))
+        chats = tk.Menu(m, tearoff=0)
+        self._var_chat = tk.StringVar(value=self.chat.ident)
+        for ident, meta in self.choix.items():
+            bouge = "" if "marche" in meta["animations"] else " (reste assis)"
+            chats.add_radiobutton(label=f"{meta['nom']}{bouge}", value=ident, variable=self._var_chat,
+                                  command=lambda i=ident: self.changer_chat(i))
+        m.add_cascade(label="🐈  Choisir le chat", menu=chats)
+        if self.chat.marche:
+            m.add_command(label="🐟  Viens jouer (suis la souris)", command=lambda: self._changer("chasse", 15))
+        if self.chat.couche != "marche":
+            m.add_command(label="💤  Fais dodo", command=lambda: self._changer("dort", 120))
         vin = tk.BooleanVar(value=bool(self.reglages.get("vinyle", True)))
         m.add_checkbutton(label="💿  Platine vinyle", variable=vin, command=lambda: self._regle_vinyle(vin.get()))
         taille = tk.Menu(m, tearoff=0)
         self._var_taille = tk.DoubleVar(value=self.s)
-        for nom, val in (("Petit", 0.75), ("Moyen", 1.0), ("Grand", 1.4)):
+        for nom, val in TAILLES:
             taille.add_radiobutton(label=nom, command=lambda v=val: self._regle_taille(v),
                                    value=val, variable=self._var_taille)
         m.add_cascade(label="Taille", menu=taille)
@@ -867,6 +969,15 @@ class Moustache:
         m.add_command(label="Cacher 10 minutes", command=self._cacher)
         m.add_command(label="Quitter", command=self.quitter)
         m.tk_popup(e.x_root, e.y_root)
+
+    def changer_chat(self, ident: str) -> None:
+        self.chat = Chat(ident, self.s)
+        self.reglages["chat"] = ident
+        ecrire_reglages(self.reglages)
+        self._dimensions()
+        self._changer("repos", 3)
+        self.pas = 0
+        self.dire(f"Miaou ! Je suis {self.chat.meta['description'].lower()}.", 4)
 
     def _regle_auto(self, val: bool) -> None:
         self.reglages["rangement_auto"] = val
@@ -887,8 +998,9 @@ class Moustache:
         self.s = val
         self.reglages["taille"] = val
         ecrire_reglages(self.reglages)
-        self._taille_fenetre()
-        self.canvas.config(width=self.W, height=self.H)
+        self.chat = Chat(self.chat.ident, self.s)
+        self.f_symb = police(int(20 * max(self.s, 0.7)), symboles=True)
+        self._dimensions()
 
     def _cacher(self) -> None:
         self.cache_jusqua = time.time() + 600
@@ -952,61 +1064,82 @@ class Moustache:
         m.add_command(label="Cacher la platine", command=lambda: self._regle_vinyle(False))
         m.tk_popup(e.x_root, e.y_root)
 
-    # ---- dessin
+    # ---- image du chat
 
-    def _dessiner(self) -> None:
-        c = self.canvas
-        c.delete("all")
-        self._placer()
-        sol = self.H - 4
-        pc = Pinceau(c, self.W / 2, sol, self.s, self.sens)
-        e = self.etat
-        clin = time.time() < self.clin
-        if e == "attrape":
-            chat_attrape(pc, self.t)
-        elif e == "chute":
-            chat_saute(pc, self.t)
-        elif e in ("marche", "vers_vinyle", "range") or (e == "chasse" and self.t > 0):
-            chat_marche(pc, self.t * (1.6 if e in ("range", "chasse") else 1.1),
-                        porte=self.porte and e == "range", clin=clin)
-        elif e == "dort":
-            chat_dort(pc, self.t)
+    def _image_du_chat(self) -> tuple[Image.Image, float]:
+        """L'image à montrer maintenant, et l'angle (pour le chat qu'on tient en l'air)."""
+        c, e = self.chat, self.etat
+        if c.marche and e in ("marche", "vers_vinyle", "range", "chasse"):
+            return c.image("marche", int(self.pas), self.sens), 0.0
+        if e in ("attrape", "chute"):
+            angle = math.sin(self.t * 6) * 10 if e == "attrape" else 0.0
+            return c.image(c.repos, 0, self.sens), angle
+        if e == "roulade" and "roulade" in c.anims:
+            k = min(int(self.t * c.fps["roulade"]), c.nb("roulade") - 1)
+            return c.image("roulade", k, self.sens), 0.0
+        if e == "dort":
+            return c.image(c.couche, int(self.t * c.fps.get(c.couche, 8) * 0.5), self.sens), 0.0
+        # repos, ecoute, content, pose, chasse à l'arrêt
+        anim = c.repos
+        if anim == "marche":  # le Bengal : debout immobile quand il ne marche pas
+            return c.image("marche", 0, self.sens), 0.0
+        return c.image(anim, int(self.t * c.fps.get(anim, 8)), self.sens), 0.0
+
+    def composer(self) -> Image.Image:
+        """Toute la fenêtre du chat en une image transparente : chat, bulle, cœurs, zzz, notes."""
+        W, H = self.W, self.H
+        img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        chat, angle = self._image_du_chat()
+        if angle:
+            chat = chat.rotate(angle, resample=Image.BICUBIC, expand=True)
+        cx = W // 2 - chat.width // 2
+        cy = H - 2 - chat.height
+        img.alpha_composite(chat, (max(0, cx), max(0, cy)))
+        d = ImageDraw.Draw(img)
+        haut = max(0, cy)
+        if self.porte and self.etat == "range":
+            bx = cx + (int(chat.width * 0.86) if self.sens > 0 else int(chat.width * 0.14) - 20)
+            dessiner_feuille(img, bx, cy + int(chat.height * 0.36), self.s)
+        if self.etat == "dort":
             for k in range(3):
                 ph = (self.t * 0.6 + k / 3) % 1
-                x, y = pc.p(30 + ph * 25, 40 + ph * 40)
-                c.create_text(x, y, text="z", fill="#5b7bd5",
-                              font=("Segoe UI", int((9 + ph * 8) * self.s), "bold"))
-        elif e == "ecoute":
-            chat_assis(pc, self.t, yeux="fermes" if int(self.t) % 6 < 4 else "contents")
+                d.text((W // 2 + 20 + ph * 30, haut + 10 - ph * 40), "z", fill=(90, 120, 215, int(255 * (1 - ph))),
+                       font=police(int(14 + ph * 10)))
+        if self.etat == "ecoute":
             for k in range(2):
                 ph = (self.t * 0.5 + k / 2) % 1
-                x, y = pc.p(20 + math.sin(ph * 6) * 8, 80 + ph * 30)
-                c.create_text(x, y, text="♪" if k else "♫", fill="#8a5cc7",
-                              font=("Segoe UI", int(14 * self.s), "bold"))
-        else:  # assis, pose, content, chasse à l'arrêt
-            chat_assis(pc, self.t, yeux="contents" if e == "content" else "ouverts",
-                       bouche=(e == "pose"), clin=clin)
-            if e == "pose" and self.porte is False and self.t < 0.4:
-                feuille(pc, 22, 2)
+                d.text((W // 2 + math.sin(ph * 6) * 14, haut + 5 - ph * 40), "♪" if k else "♫",
+                       fill=(150, 90, 210, int(255 * (1 - ph))), font=self.f_symb)
         if time.time() < self.coeur:
             ph = (self.coeur - time.time()) % 1
-            x, y = pc.p(10, 85 + (1 - ph) * 20)
-            c.create_text(x, y, text="♥", fill="#e0457b", font=("Segoe UI", int(16 * self.s), "bold"))
+            d.text((W // 2 - 8, haut - 5 - (1 - ph) * 25), "♥", fill=(230, 70, 125, 255), font=self.f_symb)
         if self.bulle and time.time() < self.fin_bulle:
-            self._dessiner_bulle(self.bulle)
+            self._bulle(img, d, self.bulle, haut)
+        return img
 
-    def _dessiner_bulle(self, texte: str) -> None:
-        c = self.canvas
-        t = c.create_text(self.W / 2, 8, text=texte, width=self.W - 24, anchor="n",
-                          font=("Segoe UI", 10), fill="#222")
-        x1, y1, x2, y2 = c.bbox(t)
-        x1, y1, x2, y2 = x1 - 8, y1 - 5, x2 + 8, y2 + 5
-        r = 9
-        pts = [x1 + r, y1, x2 - r, y1, x2, y1, x2, y1 + r, x2, y2 - r, x2, y2, x2 - r, y2,
-               self.W / 2 + 8, y2, self.W / 2, y2 + 9, self.W / 2 - 4, y2,
-               x1 + r, y2, x1, y2, x1, y2 - r, x1, y1 + r, x1, y1]
-        b = c.create_polygon(pts, smooth=True, fill="#fffdf6", outline="#555", width=1.2)
-        c.tag_lower(b, t)
+    def _bulle(self, img: Image.Image, d: ImageDraw.ImageDraw, texte: str, haut: int) -> None:
+        f = self.f_bulle if all(ord(ch) < 0x2190 for ch in texte) else police(14, symboles=True)
+        lignes = couper_lignes(d, texte, f, self.W - 40)[:3]
+        hl = 19
+        larg = max(d.textlength(li, font=f) for li in lignes)
+        x1 = int(self.W / 2 - larg / 2 - 10)
+        x2 = int(self.W / 2 + larg / 2 + 10)
+        y2 = max(len(lignes) * hl + 14, haut - 26)
+        y1 = y2 - len(lignes) * hl - 12
+        d.rounded_rectangle((x1, y1, x2, y2), radius=10, fill=(255, 253, 246, 245), outline=(90, 90, 90, 255))
+        m = self.W // 2
+        d.polygon([(m - 7, y2 - 1), (m + 7, y2 - 1), (m, y2 + 10)], fill=(255, 253, 246, 245))
+        d.line([(m - 7, y2), (m, y2 + 10), (m + 7, y2)], fill=(90, 90, 90, 255), width=1)
+        for i, li in enumerate(lignes):
+            d.text((self.W / 2, y1 + 7 + i * hl), li, fill=(34, 34, 34, 255), font=f, anchor="ma")
+
+    def _afficher(self) -> None:
+        if self.cache_jusqua:
+            return
+        img = self.composer()
+        x, y = int(self.x - self.W / 2), int(self.y - self.H)
+        self.root.geometry(f"{self.W}x{self.H}+{x}+{y}")
+        self.affichage.montrer(img, x, y)
 
     def _dessiner_vinyle(self) -> None:
         if self.cache_jusqua or not self.reglages.get("vinyle", True):
@@ -1014,7 +1147,6 @@ class Moustache:
         c = self.vc
         c.delete("all")
         W, H = self.VW, self.VH
-        # socle
         c.create_rectangle(4, 6, W - 4, H - 4, fill="#e9e4dc", outline="#9d968b", width=2)
         c.create_rectangle(4, H - 14, W - 4, H - 4, fill="#cfc8bc", outline="#9d968b", width=2)
         cx, cy, r = 62, 56, 47
@@ -1022,7 +1154,6 @@ class Moustache:
         c.create_oval(cx - r, cy - r, cx + r, cy + r, fill="#141414", outline="#000")
         for k in range(8, r - 2, 5):
             c.create_oval(cx - k, cy - k, cx + k, cy + k, outline="#2a2a2a")
-        # reflets qui tournent
         for dep in (self.angle, self.angle + 180):
             c.create_arc(cx - r + 5, cy - r + 5, cx + r - 5, cy + r - 5, start=dep, extent=28,
                          style=tk.ARC, outline="#5d5d5d", width=3)
@@ -1031,34 +1162,49 @@ class Moustache:
         c.create_text(cx + 8 * math.cos(a), cy - 8 * math.sin(a), text="♪", fill="#fff3d6",
                       font=("Segoe UI", 9, "bold"))
         c.create_oval(cx - 3, cy - 3, cx + 3, cy + 3, fill="#ddd", outline="#888")
-        # bras de lecture
-        lit = self.musique.etat == "lecture" or self.etat == "range"
+        lit = self.musique.etat == "lecture" or bool(self.file)
         px, py = W - 18, 18
         bx, by = (cx + 30, cy + 20) if lit else (W - 22, H - 26)
         c.create_oval(px - 9, py - 9, px + 9, py + 9, fill="#a7a7a7", outline="#666")
         c.create_line(px, py, bx, by, fill="#d9d9d9", width=4, capstyle=tk.ROUND)
         c.create_line(px, py, bx, by, fill="#8c8c8c", width=1)
         c.create_rectangle(bx - 4, by - 4, bx + 4, by + 4, fill="#444", outline="")
-        # voyant
         c.create_oval(10, H - 12, 16, H - 6, fill="#5fd068" if self.musique.etat == "lecture" else "#777",
                       outline="")
 
 
-# ---------------------------------------------------------------- test automatique
+# ---------------------------------------------------------------- tests
+
+
+ETATS = ("marche", "repos", "dort", "ecoute", "attrape", "chute", "range", "pose", "content", "chasse",
+         "roulade", "vers_vinyle")
 
 
 def autotest() -> None:
-    """Vérifie, sans rien toucher à ton Bureau : dessins, classement, rangement, annulation."""
+    """Vérifie, sans rien toucher à ton Bureau : chats, images, classement, rangement, annulation."""
     import tempfile
 
     root = tk.Tk()
     app = Moustache(root, test=True)
-    for e in ("marche", "assis", "dort", "ecoute", "attrape", "chute", "range", "pose", "content", "chasse"):
-        app.etat = e
-        for sens in (1, -1):
-            app.sens = sens
-            app._dessiner()
-            app._dessiner_vinyle()
+    assert len(app.choix) >= 2, app.choix
+    for ident in app.choix:
+        for _, taille in TAILLES:
+            app.s = taille
+            app.changer_chat(ident)
+            for e in ETATS:
+                app.etat = e
+                app.porte = e == "range"
+                app.coeur = time.time() + 1
+                app.dire("Bonjour ♥ un petit test de bulle un peu longue pour voir", 1)
+                for sens in (1, -1):
+                    app.sens = sens
+                    for t in (0.0, 0.7, 3.1):
+                        app.t, app.pas = t, t * 10
+                        img = app.composer()
+                        assert img.size == (app.W, app.H)
+                        assert img.getchannel("A").getbbox(), (ident, e)
+    app._afficher()
+    app._dessiner_vinyle()
     root.update()
 
     with tempfile.TemporaryDirectory() as d:
@@ -1089,9 +1235,58 @@ def autotest() -> None:
             assert not (b / "Documents").exists() and (b / "Images").exists()
         finally:
             historique_chemin = ancien
+    mode = type(app.affichage).__name__
     root.destroy()
     if sys.stdout:  # absent dans Moustache.exe (pas de console)
-        print("Moustache : tout fonctionne (OK)")
+        print(f"Moustache : tout fonctionne (OK, affichage {mode})")
+
+
+def demo(dossier: str) -> None:
+    """Pour la vérification automatique sous Windows : lance l'appli, prend des captures d'écran
+    de chaque chat, clique sur le chat et vérifie que le clic arrive bien."""
+    from PIL import ImageGrab
+
+    sortie = Path(dossier)
+    sortie.mkdir(parents=True, exist_ok=True)
+    os.environ["APPDATA"] = str(sortie / "appdata")
+    root = tk.Tk()
+    app = Moustache(root)
+    rapport = {"affichage": type(app.affichage).__name__, "chats": [], "clic": None}
+    chats = list(app.choix)
+    etapes: list = []
+    for i, ident in enumerate(chats):
+        etapes.append((1.0 + i * 4.0, lambda i=ident: (app.changer_chat(i), app._changer("marche", 30)
+                                                        if app.chat.marche else None)))
+        etapes.append((3.5 + i * 4.0, lambda i=ident: (ImageGrab.grab(include_layered_windows=True).save(
+            sortie / f"ecran_{i}.png"), rapport["chats"].append(i))))
+    fin = 1.0 + len(chats) * 4.0
+
+    def cliquer():
+        import ctypes
+
+        avant = app.caresses
+        app._changer("repos", 30)
+        root.update()
+        img = app.composer()
+        bx = img.getchannel("A").getbbox()
+        px = int(app.x - app.W / 2) + (bx[0] + bx[2]) // 2
+        py = int(app.y - app.H) + (bx[1] * 1 + bx[3] * 3) // 4
+        ctypes.windll.user32.SetCursorPos(px, py)
+        ctypes.windll.user32.mouse_event(2, 0, 0, 0, 0)
+        ctypes.windll.user32.mouse_event(4, 0, 0, 0, 0)
+        root.after(800, lambda: rapport.__setitem__("clic", app.caresses > avant))
+
+    etapes.append((fin, cliquer))
+    etapes.append((fin + 1.5, lambda: ImageGrab.grab(include_layered_windows=True).save(sortie / "ecran_clic.png")))
+    for t, f in etapes:
+        root.after(int(t * 1000), f)
+
+    def finir():
+        (sortie / "rapport.json").write_text(json.dumps(rapport, indent=1), "utf-8")
+        app.quitter()
+
+    root.after(int((fin + 2.5) * 1000), finir)
+    root.mainloop()
 
 
 def main() -> None:
@@ -1099,6 +1294,9 @@ def main() -> None:
         autotest()
         return
     rendre_net()
+    if "--demo" in sys.argv:
+        demo(sys.argv[sys.argv.index("--demo") + 1])
+        return
     if deja_lance():
         return
     root = tk.Tk()

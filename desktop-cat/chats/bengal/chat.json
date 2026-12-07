@@ -1,0 +1,13 @@
+{
+ "nom": "Bengal",
+ "description": "Un chat bengal tacheté qui se promène",
+ "credit": "Vidéo Pixabay n° 318833 (greenscreenfxs)",
+ "animations": {
+  "marche": {
+   "images": 27,
+   "largeur": 293,
+   "hauteur": 170,
+   "fps": 15
+  }
+ }
+}

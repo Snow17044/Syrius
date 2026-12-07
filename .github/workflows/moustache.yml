@@ -18,13 +18,28 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Outils
+        run: python -m pip install --disable-pip-version-check pyinstaller==6.22.3 pillow==12.0.0
+
       - name: Tester le programme
         run: python desktop-cat/moustache.py --test
 
       - name: Fabriquer Moustache.exe
+        run: python -m PyInstaller --onefile --noconsole --name Moustache --add-data "desktop-cat/chats;chats" desktop-cat/moustache.py
+
+      - name: Essai à l'écran (captures et clic sur le chat)
+        shell: pwsh
         run: |
-          python -m pip install --disable-pip-version-check pyinstaller==6.22.3
-          python -m PyInstaller --onefile --noconsole --name Moustache desktop-cat/moustache.py
+          $p = Start-Process dist/Moustache.exe -ArgumentList "--demo","$PWD/demo" -Wait -PassThru
+          Get-Content demo/rapport.json
+          $r = Get-Content demo/rapport.json | ConvertFrom-Json
+          if ($r.clic -ne $true) { throw "Le clic sur le chat n'est pas arrivé" }
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: Moustache-captures
+          path: demo/*.png
 
       - name: Tester l'appli fabriquée
         shell: pwsh

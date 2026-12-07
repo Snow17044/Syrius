@@ -1,0 +1,13 @@
+{
+ "nom": "Roux",
+ "description": "Un gros chat roux et blanc, assis, curieux",
+ "credit": "Vidéo Pixabay n° 112868",
+ "animations": {
+  "assis": {
+   "images": 88,
+   "largeur": 167,
+   "hauteur": 185,
+   "fps": 5
+  }
+ }
+}
