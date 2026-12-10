@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <title>Bastion Z 3D — Défends ta base contre les zombies</title>
 <meta name="claude:search" content="Jeu de stratégie et de tower defense en 3D : on gère une base militaire, on construit murs, tourelles, mines, raffineries et casernes, puis on repousse la nuit des vagues de zombies de plus en plus grosses. Scène 3D avec ombres, cycle jour et nuit, caméra orientable, améliorations sur trois niveaux et record sauvegardé.">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <style>
 :root{--bg:#12150e;--panel:#1d2217;--line:#3a4430;--txt:#e4e8d8;--dim:#9aa58a;--acc:#e0b84a;--red:#d24b3e;--grn:#7fb069}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:14px/1.35 "Segoe UI",system-ui,sans-serif;overflow:hidden;user-select:none}
-#app{display:flex;flex-direction:column;height:100vh}
-#top{display:flex;align-items:center;gap:18px;padding:6px 14px;background:var(--panel);border-bottom:2px solid var(--line);flex-wrap:wrap;z-index:2}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:14px/1.35 "Segoe UI",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+#top{display:flex;align-items:center;gap:14px;padding:6px 14px;background:var(--panel);border-bottom:2px solid var(--line);flex-wrap:wrap;z-index:2}
 .stat{display:flex;align-items:center;gap:7px}
 .lbl{color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
 .val{font-family:Consolas,"Courier New",monospace;font-size:19px;font-weight:700}
@@ -26,7 +26,8 @@ button.primary:hover:not(:disabled){background:#86712a}
 button:disabled{opacity:.35;cursor:default}
 #stage{flex:1;position:relative;min-height:0;overflow:hidden}
 #game,#ov{position:absolute;inset:0;width:100%;height:100%;display:block}
-#game{cursor:crosshair}
+#game{cursor:crosshair;touch-action:none}
+button{touch-action:manipulation}
 #ov{pointer-events:none}
 #bar{display:flex;gap:6px;padding:6px 10px;background:var(--panel);border-top:2px solid var(--line);justify-content:center;flex-wrap:wrap;z-index:2}
 .tool{position:relative;width:84px;padding:4px 2px 3px;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:11px;line-height:1.15}
@@ -60,6 +61,31 @@ button:disabled{opacity:.35;cursor:default}
 .card .big{font-size:18px;padding:10px 28px;margin-top:6px}
 .card .rec{color:var(--acc);margin-top:10px;font-size:13px}
 .card .stats{font-size:17px;line-height:1.8}
+@media (max-width:1350px){.stat.opt{display:none}#top{gap:10px}}
+@media (max-width:900px),(max-height:560px){
+ #top{gap:8px;padding:4px 8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+ #top::-webkit-scrollbar,#bar::-webkit-scrollbar{display:none}
+ .lbl{font-size:9px}.val{font-size:15px}.hpbar{width:64px;height:10px}
+ .stat{flex:none}.stat.opt{display:none}
+ #phase{font-size:11px;letter-spacing:.04em;white-space:nowrap;flex:none}
+ #top button{padding:6px 8px;font-size:12px;white-space:nowrap;flex:none}
+ #bar{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding:4px 6px;gap:4px;scrollbar-width:none}
+ .tool{width:62px;flex:none;font-size:10px;padding:3px 1px}.tool canvas{width:28px;height:28px}.tool .key{display:none}
+ #info{width:215px;top:6px;right:6px;padding:7px 9px;max-height:calc(100% - 12px);overflow:auto}
+ #info .desc{display:none}#info h3{font-size:14px}#info .row{font-size:11.5px}#info .btns button{padding:8px 4px}
+ #help{display:none}
+ #banner{font-size:28px;white-space:normal;width:92%}#banner small{font-size:14px}
+ .card{padding:14px 18px;max-height:94%;overflow:auto;margin:8px}.card h1{font-size:40px}.card h2{font-size:30px}.card p{font-size:13px;margin:8px 0}.card .grid{font-size:12px;margin:8px auto}
+ .card .big{padding:10px 24px}
+}
+@media (max-height:560px){
+ #top{padding:3px 8px;gap:6px}#top button{padding:4px 7px}
+ .tool .nm{display:none}.tool{width:54px;padding:3px 1px 2px}
+}
+@media (max-width:600px) and (orientation:portrait){
+ #top{flex-wrap:wrap;justify-content:center;row-gap:4px}
+ #info{left:6px;right:6px;width:auto;top:auto;bottom:6px;max-height:45%}
+}
 #err{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;z-index:9;background:var(--bg)}
 </style>
 </head>
@@ -67,16 +93,18 @@ button:disabled{opacity:.35;cursor:default}
 <div id="app">
   <div id="top">
     <div class="stat"><span class="lbl">Crédits</span><span class="val" id="credits">0</span></div>
-    <div class="stat"><span class="lbl">Revenu</span><span class="val" id="income" style="font-size:14px;color:var(--dim)">+0/s</span></div>
+    <div class="stat opt"><span class="lbl">Revenu</span><span class="val" id="income" style="font-size:14px;color:var(--dim)">+0/s</span></div>
     <div class="stat"><span class="lbl">Vague</span><span class="val" id="wave">0</span></div>
     <div class="stat"><span class="lbl">QG</span><div class="hpbar"><div id="hqfill"></div></div></div>
     <div class="stat"><span class="lbl">Zombies</span><span class="val" id="zleft">0</span></div>
-    <div class="stat"><span class="lbl">Tués</span><span class="val" id="kills">0</span></div>
+    <div class="stat opt"><span class="lbl">Tués</span><span class="val" id="kills">0</span></div>
     <div id="phase"></div>
     <button id="btnWave" class="primary">Lancer la vague [Espace]</button>
     <button id="btnSpeed" title="Vitesse [F]">x1</button>
     <button id="btnPause" title="Pause [P]">Pause</button>
     <button id="btnMute" title="Son [M]">Son : oui</button>
+    <button id="btnCam" title="Recentrer la caméra [R]">Recentrer</button>
+    <button id="btnFs" title="Plein écran">Plein écran</button>
   </div>
   <div id="stage">
     <canvas id="game"></canvas>
@@ -100,6 +128,8 @@ button:disabled{opacity:.35;cursor:default}
 if(!window.THREE){ document.body.insertAdjacentHTML('beforeend','<div id="err"><div>Impossible de charger le moteur 3D (three.min.js).<br>Garde le fichier three.min.js dans le même dossier que index.html.</div></div>'); throw new Error('THREE manquant'); }
 const TILE=32, COLS=44, ROWS=28, W=COLS*TILE, H=ROWS*TILE, N=COLS*ROWS;
 const HQX=21, HQY=13;
+const IS_TOUCH=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||('ontouchstart' in window);
+const IS_MOBILE=IS_TOUCH&&Math.min(screen.width,screen.height)<900;
 
 const DEFS={
   hq:{name:'Quartier général',w:2,hp:3000,cost:400,range:5,dmg:7,rate:0.3,income:3,maxLv:3,
@@ -199,7 +229,7 @@ function decalScorch(x,y,r){
 // ---------------------------------------------------------------- son
 let AC=null, muted=false, noiseBuf=null; const sndLast={};
 function initAudio(){
-  if(AC) return;
+  if(AC){ if(AC.state==='suspended') AC.resume().catch(()=>{}); return; }
   try{
     AC=new (window.AudioContext||window.webkitAudioContext)();
     noiseBuf=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);
@@ -677,14 +707,14 @@ function gameOver(){
 // =====================================================================
 const canvas=document.getElementById('game'), ov=document.getElementById('ov'), octx=ov.getContext('2d');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
-renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+renderer.setPixelRatio(Math.min(IS_MOBILE?1.5:2,window.devicePixelRatio||1));
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05;
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(45,1,0.3,400);
 const hemi=new THREE.HemisphereLight(0xd8e6ff,0x40361f,1.3); scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff0d8,2.8); sun.position.set(-16,30,12); sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-32,right:32,top:26,bottom:-26,near:1,far:90});
+sun.shadow.mapSize.set(IS_MOBILE?1024:2048,IS_MOBILE?1024:2048); Object.assign(sun.shadow.camera,{left:-32,right:32,top:26,bottom:-26,near:1,far:90});
 sun.shadow.bias=-0.0006; sun.shadow.normalBias=0.03; scene.add(sun); scene.add(sun.target);
 scene.fog=new THREE.Fog(0x9db3c4,60,150); scene.background=new THREE.Color(0x9db3c4);
 const hqLight=new THREE.PointLight(0xffd9a0,0,16,1.2); hqLight.position.set(0,4,0); scene.add(hqLight);
@@ -713,7 +743,7 @@ ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; scene.add(ground);
 const outer=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.MeshStandardMaterial({color:0x34401f,roughness:1}));
 outer.rotation.x=-Math.PI/2; outer.position.y=-0.02; outer.receiveShadow=true; scene.add(outer);
 (function scenery(){
-  const n=520, trunk=new THREE.InstancedMesh(CYL(0.12,0.18,1,6),M(0x4a3524),n), crown=new THREE.InstancedMesh(new THREE.ConeGeometry(0.9,2.2,7),M(0x2c4a26),n),
+  const n=IS_MOBILE?220:520, trunk=new THREE.InstancedMesh(CYL(0.12,0.18,1,6),M(0x4a3524),n), crown=new THREE.InstancedMesh(new THREE.ConeGeometry(0.9,2.2,7),M(0x2c4a26),n),
         crown2=new THREE.InstancedMesh(new THREE.ConeGeometry(0.7,1.6,7),M(0x35572c),n);
   const rocks=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.5,0),M(0x6a6a60),160);
   const m=new THREE.Matrix4(), q=new THREE.Quaternion(), p=new THREE.Vector3(), s=new THREE.Vector3(), e=new THREE.Euler();
@@ -936,7 +966,8 @@ function syncMap(map,list,make,upd){
 // --- caméra
 const cam={tx:0,tz:1.5,yaw:0,pitch:0.98,dist:36};
 const keys=new Set();
-function resetCam(){ Object.assign(cam,{tx:0,tz:1.5,yaw:0,pitch:0.98,dist:36}); }
+const fitDist=()=>clamp(36*Math.max(1,1.55/(camera.aspect||1.6)),20,95), camMax=()=>Math.max(62,fitDist()*1.25);
+function resetCam(){ Object.assign(cam,{tx:0,tz:1.5,yaw:0,pitch:0.98,dist:fitDist()}); }
 function updateCamera(dt){
   const sp=cam.dist*0.9*dt; let fx=0,fz=0;
   if(keys.has('arrowup')||keys.has('z')||keys.has('w')) fz-=1;
@@ -968,6 +999,7 @@ function render(dt){
   scene.background.lerpColors(SKY_D,SKY_N,n); scene.fog.color.copy(scene.background);
   sun.intensity=2.8-1.9*n; sun.color.lerpColors(SUN_D,SUN_N,n); hemi.intensity=1.3-0.6*n; hemi.color.lerpColors(HEM_D,HEM_N,n);
   renderer.toneMappingExposure=1.05+n*0.45;
+  scene.fog.near=cam.dist*1.4; scene.fog.far=cam.dist*3.6+40;
   lampMat.emissiveIntensity=n*3;
   glowRed.emissiveIntensity=(Math.sin(t*6)>0?2.5:0.3);
   glowBlue.emissiveIntensity=1.5+Math.sin(t*9)*0.8;
@@ -1156,7 +1188,7 @@ function buildToolbar(){
     const ic=c.getContext('2d'); ic.scale(72/40,72/40); ic.translate(4,4);
     g=ic; drawBuilding({type:t,def:d,x:0,y:0,w:1,level:1,hp:1,maxHp:1,angle:-Math.PI/4,fireT:0,hitT:0,id:0.3},0);
     btn.innerHTML=`<span class="key">${d.key}</span>`; btn.appendChild(c);
-    btn.insertAdjacentHTML('beforeend',`<span>${d.name}</span><span class="cost">${d.cost}</span>`);
+    btn.insertAdjacentHTML('beforeend',`<span class="nm">${d.name}</span><span class="cost">${d.cost}</span>`);
     btn.onclick=()=>{ initAudio(); selectedTool(tool===t?null:t); };
     bar.appendChild(btn);
   }
@@ -1173,7 +1205,7 @@ function updateToolbar(force){
 }
 function selectedTool(t){
   if(t&&isLocked(t)){ toast(DEFS[t].name+' : débloqué à la vague '+DEFS[t].unlock); snd('error'); return; }
-  tool=t; if(t) selected=null; updateToolbar(true); renderInfo();
+  tool=t; preview=null; if(t) selected=null; updateToolbar(true); renderInfo();
 }
 function statRows(type,b){
   const d=DEFS[type], L=b?b.level:1, rows=[];
@@ -1193,21 +1225,34 @@ function statRows(type,b){
 function renderInfo(){
   const el=$('info');
   if(tool){ const d=DEFS[tool];
-    el.innerHTML=`<h3>${d.name}</h3><div class="sub">Coût : ${d.cost} crédits — clic droit / Échap pour annuler</div>${statRows(tool)}<div class="desc">${d.desc}</div>`;
-    el.classList.remove('hidden'); return; }
+    const touch=inputMode==='touch', many=tool==='wall'||tool==='mine';
+    el.innerHTML=`<h3>${d.name}</h3><div class="sub">Coût : ${d.cost} crédits — ${touch?(many?'touche les cases où construire':'touche une case, puis confirme'):'clic droit / Échap pour annuler'}</div>${statRows(tool)}<div class="desc">${d.desc}</div>
+      <div class="btns">${touch&&preview&&!many?'<button id="bBuild" class="primary">Construire ici</button>':''}<button id="bCancel">${many&&touch?'Terminé':'Annuler'}</button></div>`;
+    el.classList.remove('hidden');
+    const bb=$('bBuild'); if(bb) bb.onclick=()=>{ if(preview&&tryPlace(preview.cx,preview.cy,false)) preview=null; renderInfo(); };
+    $('bCancel').onclick=()=>selectedTool(null);
+    return; }
   if(selected&&!selected.dead){ const b=selected, d=b.def, c=upCost(b);
     el.innerHTML=`<h3>${d.name}</h3><div class="sub">Niveau ${b.level} / ${d.maxLv}</div>${statRows(b.type,b)}<div class="desc">${d.desc}</div>
-      <div class="btns">${d.maxLv>1?`<button id="bUp" ${c===null||S.credits<c?'disabled':''}>${c===null?'Niveau max':'Améliorer [U]<br>'+c}</button>`:''}
-      ${b.type!=='hq'?`<button id="bSell">Vendre [X]<br>+${sellValue(b)}</button>`:''}</div>`;
+      <div class="btns">${d.maxLv>1?`<button id="bUp" ${c===null||S.credits<c?'disabled':''}>${c===null?'Niveau max':(inputMode==='touch'?'Améliorer':'Améliorer [U]')+'<br>'+c}</button>`:''}
+      ${b.type!=='hq'?`<button id="bSell">Vendre${inputMode==='touch'?'':' [X]'}<br>+${sellValue(b)}</button>`:''}${inputMode==='touch'?'<button id="bClose">Fermer</button>':''}</div>`;
     el.classList.remove('hidden');
     const u=$('bUp'); if(u) u.onclick=()=>upgrade(b);
     const s=$('bSell'); if(s) s.onclick=()=>sell(b);
+    const cl=$('bClose'); if(cl) cl.onclick=()=>{ selected=null; renderInfo(); };
     el.dataset.sig=infoSig(); return; }
   el.classList.add('hidden');
 }
 const infoSig=()=>selected?[Math.ceil(selected.hp),selected.level,upCost(selected)!==null&&S.credits>=upCost(selected)].join():'';
 
 let hudCache={};
+const COMPACT=matchMedia('(max-width:900px),(max-height:560px)');
+function labels(){ const c=COMPACT.matches;
+  $('btnWave').textContent=c?'Lancer':IS_TOUCH?'Lancer la vague':'Lancer la vague [Espace]';
+  $('btnPause').textContent=S&&S.paused?(c?'▶':'Reprendre'):(c?'II':'Pause');
+  $('btnMute').textContent=c?(muted?'Muet':'Son'):'Son : '+(muted?'non':'oui');
+  $('btnCam').textContent='⌖'; $('btnFs').textContent='⛶'; }
+COMPACT.addEventListener&&COMPACT.addEventListener('change',labels);
 function setText(id,v){ if(hudCache[id]!==v){hudCache[id]=v; $(id).textContent=v;} }
 function updateHUD(){
   setText('credits',fmt(S.credits));
@@ -1217,7 +1262,7 @@ function updateHUD(){
   setText('kills',S.kills);
   const f=S.hq&&!S.hq.dead?S.hq.hp/S.hq.maxHp:0;
   const hf=$('hqfill'); const w=(f*100).toFixed(1)+'%'; if(hf.style.width!==w){hf.style.width=w; hf.style.background=f>0.5?'#7fb069':f>0.25?'#e0b84a':'#d24b3e';}
-  const ph=S.over?'Base tombée':S.phase==='build'?'Jour — vague dans '+Math.ceil(S.timer)+' s':'Nuit — vague '+S.wave+' en cours';
+  const cpt=COMPACT.matches, ph=S.over?'Base tombée':S.phase==='build'?(cpt?'Jour · '+Math.ceil(S.timer)+' s':'Jour — vague dans '+Math.ceil(S.timer)+' s'):(cpt?'Nuit':'Nuit — vague '+S.wave+' en cours');
   setText('phase',ph); $('phase').className=S.phase==='wave'||S.over?'night':'';
   $('btnWave').disabled=S.phase!=='build'||S.over;
   if(selected&&!$('info').classList.contains('hidden')&&$('info').dataset.sig!==infoSig()) renderInfo();
@@ -1230,7 +1275,13 @@ function showOverlay(kind,isRec){
     o.innerHTML=`<div class="card"><h1>BASTION Z</h1>
       <p>Tu commandes la dernière base militaire. Chaque nuit, une vague de zombies attaque — <b>et chaque vague est plus grosse que la précédente</b>.
       Le jour, construis des défenses, gère tes crédits et améliore ta base. Protège le <b>Quartier général</b> coûte que coûte.</p>
-      <div class="grid">
+      ${IS_TOUCH?`<div class="grid">
+        <kbd>Toucher</kbd><span>Choisis un bâtiment en bas, puis touche une case (une 2e fois pour confirmer une tourelle)</span>
+        <kbd>1 doigt</kbd><span>Glisser pour déplacer la vue</span>
+        <kbd>2 doigts</kbd><span>Pincer pour zoomer, tourner pour pivoter la vue</span>
+        <kbd>Toucher un bâtiment</kbd><span>L'améliorer (3 niveaux) ou le vendre</span>
+        <kbd>Boutons du haut</kbd><span>Lancer la vague (bonus si tu es en avance), vitesse, pause, son, recentrer</span>
+      </div>${innerHeight>innerWidth?'<p style="font-size:13px;color:#e0b84a">Conseil : tourne ton téléphone à l\'horizontale pour mieux voir la base.</p>':''}`:`<div class="grid">
         <kbd>Clic gauche</kbd><span>Construire (choisis un bâtiment en bas) / sélectionner un bâtiment</span>
         <kbd>Clic droit</kbd><span>Annuler — maintenu et glissé : tourner la caméra</span>
         <kbd>ZQSD / flèches</kbd><span>Déplacer la caméra (WASD aussi) — molette : zoom — R : recentrer</span>
@@ -1239,7 +1290,7 @@ function showOverlay(kind,isRec){
         <kbd>U</kbd> <span>Améliorer le bâtiment sélectionné (3 niveaux)</span>
         <kbd>X / Suppr</kbd><span>Vendre le bâtiment sélectionné (60 % remboursés)</span>
         <kbd>F · P · M</kbd><span>Vitesse x1/x2/x3 · Pause · Son</span>
-      </div>
+      </div>`}
       <p style="font-size:13px">Astuce : les zombies prennent le chemin le plus court vers le QG. Les murs les forcent à faire un détour… ou à les casser.
       Construis des <b>raffineries</b> tôt pour financer la suite !</p>
       <button class="primary big" id="go">Commencer</button>
@@ -1255,7 +1306,8 @@ function showOverlay(kind,isRec){
 
 // ---------------------------------------------------------------- entrées
 const ray=new THREE.Raycaster(), plane=new THREE.Plane(new THREE.Vector3(0,1,0),0), _ndc=new THREE.Vector2(), _hit=new THREE.Vector3();
-let mouse={x:0,y:0,in:false}, rot=null, dragLast=-1;
+let mouse={x:0,y:0,in:false}, rot=null, dragLast=-1, inputMode=IS_TOUCH?'touch':'mouse', preview=null, lastTouch=-1e9;
+const recentTouch=()=>performance.now()-lastTouch<1000;
 function pick3D(){
   if(!mouse.in){hover.in=false;return;}
   const r=canvas.getBoundingClientRect(); _ndc.set((mouse.x-r.left)/r.width*2-1,-(mouse.y-r.top)/r.height*2+1);
@@ -1263,13 +1315,14 @@ function pick3D(){
   const x=(_hit.x+COLS/2)*TILE, y=(_hit.z+ROWS/2)*TILE;
   hover.x=x; hover.y=y; hover.cx=Math.floor(x/TILE); hover.cy=Math.floor(y/TILE); hover.in=x>=0&&y>=0&&x<W&&y<H;
 }
-canvas.addEventListener('mousemove',e=>{ mouse.x=e.clientX; mouse.y=e.clientY; mouse.in=true;
+canvas.addEventListener('mousemove',e=>{ if(recentTouch()) return; if(inputMode!=='mouse'){ inputMode='mouse'; renderInfo(); } mouse.x=e.clientX; mouse.y=e.clientY; mouse.in=true;
   if(rot){ const dx=e.clientX-rot.x, dy=e.clientY-rot.y; if(Math.abs(dx)+Math.abs(dy)>3) rot.moved=true;
     if(rot.moved){ cam.yaw-=dx*0.006; cam.pitch=clamp(cam.pitch+dy*0.005,0.35,1.5); } rot.x=e.clientX; rot.y=e.clientY; } });
 canvas.addEventListener('mouseleave',()=>{mouse.in=false; hover.in=false; mouseDown=false;});
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
-canvas.addEventListener('wheel',e=>{ e.preventDefault(); cam.dist=clamp(cam.dist*(1+Math.sign(e.deltaY)*0.1),10,62); },{passive:false});
+canvas.addEventListener('wheel',e=>{ e.preventDefault(); cam.dist=clamp(cam.dist*(1+Math.sign(e.deltaY)*0.1),10,camMax()); },{passive:false});
 canvas.addEventListener('mousedown',e=>{
+  if(recentTouch()) return;
   initAudio(); mouse.x=e.clientX; mouse.y=e.clientY; mouse.in=true; pick3D();
   if(e.button===2){ rot={x:e.clientX,y:e.clientY,moved:false}; return; }
   if(!S||S.over||e.button!==0) return;
@@ -1281,6 +1334,52 @@ window.addEventListener('mouseup',e=>{
   mouseDown=false;
   if(e.button===2&&rot){ const moved=rot.moved; rot=null; if(!moved&&S){ if(tool) selectedTool(null); else {selected=null; renderInfo();} } }
 });
+// --- tactile : 1 doigt = déplacer / toucher, 2 doigts = zoom + rotation
+const touches=new Map(); let tg=null;
+const _ga=new THREE.Vector3(), _gb=new THREE.Vector3();
+function groundAt(x,y,out){ const r=canvas.getBoundingClientRect(); _ndc.set((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1); ray.setFromCamera(_ndc,camera); return ray.ray.intersectPlane(plane,out); }
+function cellAt(x,y){ if(!groundAt(x,y,_hit)) return null; const cx=Math.floor(_hit.x+COLS/2), cy=Math.floor(_hit.z+ROWS/2); return (cx>=0&&cy>=0&&cx<COLS&&cy<ROWS)?{cx,cy}:null; }
+function panBy(x0,y0,x1,y1){ if(groundAt(x0,y0,_ga)&&groundAt(x1,y1,_gb)){ cam.tx-=_gb.x-_ga.x; cam.tz-=_gb.z-_ga.z; } }
+function touchTap(x,y){
+  if(!S||S.over) return; const c=cellAt(x,y);
+  if(tool){ if(!c) return;
+    if(tool==='wall'||tool==='mine'){ preview=c; tryPlace(c.cx,c.cy,false); renderInfo(); return; }
+    if(preview&&preview.cx===c.cx&&preview.cy===c.cy){ if(tryPlace(c.cx,c.cy,false)) preview=null; }
+    else { preview=c; const err=canPlace(tool,c.cx,c.cy); toast(err||'Touche encore la case (ou « Construire ici »)'); }
+    renderInfo(); return; }
+  const b=c?grid[c.cy*COLS+c.cx]:null; selected=b||null; renderInfo();
+}
+canvas.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='mouse') return;
+  e.preventDefault(); lastTouch=performance.now(); initAudio();
+  if(inputMode!=='touch'){ inputMode='touch'; renderInfo(); }
+  try{ canvas.setPointerCapture(e.pointerId); }catch(_){}
+  touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(touches.size===1) tg={n:1,sx:e.clientX,sy:e.clientY,moved:false};
+  else if(touches.size===2){ const [a,b]=[...touches.values()]; tg={n:2,d:Math.hypot(a.x-b.x,a.y-b.y),ang:Math.atan2(b.y-a.y,b.x-a.x),mx:(a.x+b.x)/2,my:(a.y+b.y)/2}; }
+  else tg={n:9};
+},{passive:false});
+canvas.addEventListener('pointermove',e=>{
+  if(e.pointerType==='mouse') return;
+  const t=touches.get(e.pointerId); if(!t) return; lastTouch=performance.now();
+  const px=t.x, py=t.y; t.x=e.clientX; t.y=e.clientY;
+  if(tg&&tg.n===1){ if(Math.hypot(t.x-tg.sx,t.y-tg.sy)>12) tg.moved=true; if(tg.moved) panBy(px,py,t.x,t.y); }
+  else if(tg&&tg.n===2&&touches.size===2){
+    const [a,b]=[...touches.values()], d=Math.hypot(a.x-b.x,a.y-b.y), ang=Math.atan2(b.y-a.y,b.x-a.x), mx=(a.x+b.x)/2, my=(a.y+b.y)/2;
+    cam.dist=clamp(cam.dist*tg.d/Math.max(20,d),10,camMax());
+    let da=ang-tg.ang; da=Math.atan2(Math.sin(da),Math.cos(da)); cam.yaw+=da;
+    panBy(tg.mx,tg.my,mx,my);
+    Object.assign(tg,{d,ang,mx,my});
+  }
+},{passive:false});
+function touchEnd(e){
+  if(e.pointerType==='mouse') return;
+  if(!touches.has(e.pointerId)) return;
+  lastTouch=performance.now(); touches.delete(e.pointerId);
+  if(tg&&tg.n===1&&!tg.moved&&e.type==='pointerup') touchTap(e.clientX,e.clientY);
+  if(touches.size===0) tg=null; else tg={n:9}; // attendre que tous les doigts soient levés
+}
+canvas.addEventListener('pointerup',touchEnd); canvas.addEventListener('pointercancel',touchEnd);
 const PAN_KEYS=['arrowup','arrowdown','arrowleft','arrowright','z','q','s','d','w','a'];
 window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 window.addEventListener('blur',()=>keys.clear());
@@ -1299,10 +1398,17 @@ window.addEventListener('keydown',e=>{
   else if(k==='m') toggleMute();
   else if(k==='r') resetCam();
 });
-function togglePause(){ S.paused=!S.paused; $('btnPause').textContent=S.paused?'Reprendre':'Pause'; }
+function togglePause(){ S.paused=!S.paused; labels(); }
 function toggleSpeed(){ S.speed=S.speed%3+1; $('btnSpeed').textContent='x'+S.speed; }
-function toggleMute(){ muted=!muted; $('btnMute').textContent='Son : '+(muted?'non':'oui'); }
+function toggleMute(){ muted=!muted; labels(); }
 $('btnWave').onclick=()=>startWave();
+$('btnCam').onclick=resetCam;
+const fsOk=document.fullscreenEnabled||document.webkitFullscreenEnabled;
+if(!fsOk) $('btnFs').classList.add('hidden');
+$('btnFs').onclick=()=>{ try{ const el=document.documentElement;
+  if(document.fullscreenElement||document.webkitFullscreenElement){ (document.exitFullscreen||document.webkitExitFullscreen).call(document); }
+  else { const p=(el.requestFullscreen||el.webkitRequestFullscreen).call(el); if(p&&p.catch) p.catch(()=>toast('Plein écran indisponible ici')); } }catch(_){ toast('Plein écran indisponible ici'); } };
+labels();
 $('btnSpeed').onclick=toggleSpeed; $('btnPause').onclick=togglePause; $('btnMute').onclick=toggleMute;
 
 // ---------------------------------------------------------------- lancement
@@ -1313,14 +1419,16 @@ function frame(now){
   if(S&&playing&&!S.paused&&!S.over){ for(let i=0;i<S.speed;i++) update(dt); }
   else if(S&&S.over) update(dt);
   else if(S&&!playing) S.time+=dt;
-  updateCamera(dt); pick3D();
+  updateCamera(dt);
+  if(inputMode==='touch'){ hover.in=!!preview&&!!tool; if(preview){ hover.cx=preview.cx; hover.cy=preview.cy; } } else pick3D();
   if(mouseDown&&tool&&(tool==='wall'||tool==='mine')&&hover.in&&S&&!S.over){ const k=hover.cy*COLS+hover.cx; if(k!==dragLast){dragLast=k; tryPlace(hover.cx,hover.cy,true);} }
   if(S){ render(dt); updateHUD(); }
   requestAnimationFrame(frame);
 }
 buildToolbar();
 newGame();
-resize();
+resize(); resetCam();
+window.addEventListener('orientationchange',()=>setTimeout(resize,250));
 showOverlay('start');
 requestAnimationFrame(frame);
 window.__bz={get S(){return S;},update,startWave,placeBuilding,computeFlow,grid:()=>grid,nextC,dist,cam,render};

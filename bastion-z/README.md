@@ -37,3 +37,9 @@ Clic gauche : construire / sélectionner · Clic droit ou Échap : annuler · Es
 F : vitesse x1/x2/x3 · P : pause · M : son.
 
 Caméra : ZQSD, WASD ou flèches pour se déplacer · clic droit maintenu et glissé pour tourner · molette pour zoomer · R pour recentrer.
+
+## Sur téléphone
+Le jeu marche aussi sur téléphone et tablette (mieux à l'horizontale) :
+- toucher un bâtiment en bas, puis toucher une case (une 2e fois pour confirmer une tourelle ; les murs et mines se posent directement) ;
+- 1 doigt : déplacer la vue · 2 doigts : pincer pour zoomer, tourner pour pivoter ;
+- toucher un bâtiment pour l'améliorer ou le vendre ; boutons en haut pour la vague, la vitesse, la pause, le son, recentrer et le plein écran.
