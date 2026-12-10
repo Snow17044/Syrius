@@ -3,6 +3,9 @@
 Jeu PC de gestion de base militaire contre des vagues de zombies de plus en plus grosses.
 
 **Pour jouer :** ouvre `index.html` dans ton navigateur (Chrome, Edge, Firefox). Rien à installer, ça marche hors ligne.
+Garde `three.min.js` (le moteur 3D) dans le même dossier. L'ancienne version en 2D vue du dessus reste jouable avec `index-2d.html`.
+
+Le jeu est en **3D** : ombres, cycle jour/nuit, zombies animés, explosions et éclairs.
 
 ## Le principe
 - **Le jour** : tu construis et améliores ta base avec tes crédits.
@@ -32,3 +35,5 @@ et un **Titan** toutes les 10 vagues.
 ## Commandes
 Clic gauche : construire / sélectionner · Clic droit ou Échap : annuler · Espace : lancer la vague plus tôt (bonus) ·
 F : vitesse x1/x2/x3 · P : pause · M : son.
+
+Caméra : ZQSD, WASD ou flèches pour se déplacer · clic droit maintenu et glissé pour tourner · molette pour zoomer · R pour recentrer.
