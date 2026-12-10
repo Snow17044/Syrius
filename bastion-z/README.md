@@ -43,3 +43,8 @@ Le jeu marche aussi sur téléphone et tablette (mieux à l'horizontale) :
 - toucher un bâtiment en bas, puis toucher une case (une 2e fois pour confirmer une tourelle ; les murs et mines se posent directement) ;
 - 1 doigt : déplacer la vue · 2 doigts : pincer pour zoomer, tourner pour pivoter ;
 - toucher un bâtiment pour l'améliorer ou le vendre ; boutons en haut pour la vague, la vitesse, la pause, le son, recentrer et le plein écran.
+
+## Si ça rame
+Le bouton **◐** en haut règle les graphismes : **Auto** (par défaut), **Élevé**, **Moyen** ou **Bas**.
+En mode Auto, le jeu baisse tout seul la qualité s'il n'arrive pas à rester fluide.
+En **Bas** : pas d'ombres, pas de lumières dynamiques, image moins fine — c'est le plus rapide.
